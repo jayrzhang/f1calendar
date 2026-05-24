@@ -363,7 +363,7 @@ function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick }) {
   return (
     <div style={{
       position:'sticky', top:0, zIndex:30,
-      padding:'54px 16px 8px',
+      padding:'calc(env(safe-area-inset-top, 0px) + 12px) 16px 8px',
       display:'flex', alignItems:'center', justifyContent:'space-between', gap:8,
     }}>
       {/* Timezone pill */}
@@ -422,7 +422,7 @@ function TabBar({ tab, onChange, palette }) {
   ];
   return (
     <div style={{
-      position:'absolute', bottom: 14, left: 0, right: 0,
+      position:'absolute', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)', left: 0, right: 0,
       display:'flex', justifyContent:'center', zIndex: 30, pointerEvents:'none',
     }}>
       <div style={{
@@ -489,61 +489,64 @@ function App() {
   const bg = window.raceGradient(focusRace.hue, palette);
 
   return (
-    <>
-      <IOSDevice width={402} height={874} dark={palette === 'Night'}>
-        <div id="phone-scroll" style={{
-          position:'absolute', inset: 0,
-          background: bg, transition: 'background 900ms cubic-bezier(0.22,0.61,0.36,1)',
-          overflowY: 'auto', overflowX: 'hidden',
-        }}>
-          {/* ambient layered noise for cinematic warmth */}
-          <div style={{
-            position:'fixed', inset: 0, pointerEvents:'none',
-            background: 'radial-gradient(circle at 70% 110%, rgba(255,255,255,0.18), transparent 60%)',
-            mixBlendMode: 'overlay',
-          }}/>
+    <div style={{
+      position:'absolute', inset: 0,
+      background: bg, transition: 'background 900ms cubic-bezier(0.22,0.61,0.36,1)',
+      overflow: 'hidden',
+    }}>
+      {/* ambient layered noise for cinematic warmth */}
+      <div style={{
+        position:'absolute', inset: 0, pointerEvents:'none', zIndex: 0,
+        background: 'radial-gradient(circle at 70% 110%, rgba(255,255,255,0.18), transparent 60%)',
+        mixBlendMode: 'overlay',
+      }}/>
 
-          <TopBar tz={tz} onTzClick={() => setTzOpen(true)}
-                  palette={palette} dataStatus={status}
-                  onSettingsClick={() => setSettingsOpen(true)}/>
+      {/* scrollable content */}
+      <div id="phone-scroll" style={{
+        position:'absolute', inset: 0,
+        overflowY: 'auto', overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+      }}>
+        <TopBar tz={tz} onTzClick={() => setTzOpen(true)}
+                palette={palette} dataStatus={status}
+                onSettingsClick={() => setSettingsOpen(true)}/>
 
-          <div style={{ paddingBottom: 100 }}>
-            {tab === 'next'   && <NextView race={focusRace} tz={tz}
-                                            clock24={t.clock24} density={t.density}
-                                            showSleep={t.showSleep} showTrackLocal={t.showTrackLocal}
-                                            palette={palette}
-                                            allRaces={races}
-                                            onPickRace={onPickRace}
-                                            onOpenCinema={() => setCinema(true)}/>}
-            {tab === 'season' && <SeasonView races={races} tz={tz} palette={palette}
-                                              currentId={focusId} onPickRace={onPickRace}/>}
-            {tab === 'globe'  && <GlobeView races={races} currentId={focusId} tz={tz}
-                                             palette={palette} clock24={t.clock24}
-                                             onPickRace={(id) => setFocusId(id)}/>}
-          </div>
+        <div style={{ paddingBottom: 100 }}>
+          {tab === 'next'   && <NextView race={focusRace} tz={tz}
+                                          clock24={t.clock24} density={t.density}
+                                          showSleep={t.showSleep} showTrackLocal={t.showTrackLocal}
+                                          palette={palette}
+                                          allRaces={races}
+                                          onPickRace={onPickRace}
+                                          onOpenCinema={() => setCinema(true)}/>}
+          {tab === 'season' && <SeasonView races={races} tz={tz} palette={palette}
+                                            currentId={focusId} onPickRace={onPickRace}/>}
+          {tab === 'globe'  && <GlobeView races={races} currentId={focusId} tz={tz}
+                                           palette={palette} clock24={t.clock24}
+                                           onPickRace={(id) => setFocusId(id)}/>}
         </div>
+      </div>
 
-        {/* Floating chrome — siblings of phone-scroll so they stay pinned to the device, not the scroll content */}
-        <TabBar tab={tab} onChange={setTab} palette={palette}/>
+      {/* Floating tab bar — sibling of scroll so it stays pinned */}
+      <TabBar tab={tab} onChange={setTab} palette={palette}/>
 
-        {tzOpen && (
-          <TZSheet value={tz} onChange={setTz} onClose={() => setTzOpen(false)} palette={palette}/>
-        )}
+      {tzOpen && (
+        <TZSheet value={tz} onChange={setTz} onClose={() => setTzOpen(false)} palette={palette}/>
+      )}
 
-        {settingsOpen && (
-          <SettingsSheet t={t} setTweak={setTweak} palette={palette}
-                         onClose={() => setSettingsOpen(false)}
-                         onEnterCinema={() => setCinema(true)}/>
-        )}
+      {settingsOpen && (
+        <SettingsSheet t={t} setTweak={setTweak} palette={palette}
+                       onClose={() => setSettingsOpen(false)}
+                       onEnterCinema={() => setCinema(true)}/>
+      )}
 
-        {cinema && (
-          <CinemaOverlay race={focusRace} tz={tz} palette={palette}
-                          autoCycle={t.autoCycleCinema}
-                          races={races} onCycle={onCycleCinema}
-                          onClose={() => setCinema(false)}/>
-        )}
-      </IOSDevice>
-    </>
+      {cinema && (
+        <CinemaOverlay race={focusRace} tz={tz} palette={palette}
+                        autoCycle={t.autoCycleCinema}
+                        races={races} onCycle={onCycleCinema}
+                        onClose={() => setCinema(false)}/>
+      )}
+    </div>
   );
 }
 
