@@ -1,0 +1,18 @@
+{
+  "name": "Apex — F1 Race Calendar 2026",
+  "short_name": "Apex",
+  "description": "F1 race weekend calendar for the 2026 season",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1c1a17",
+  "theme_color": "#1c1a17",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

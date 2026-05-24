@@ -275,6 +275,7 @@ function SunGlobe({ siteLat, siteLng, iso, size = 88, palette = 'Daytime' }) {
 //  (22:00 → 06:00) is shaded so dots landing inside are "in your sleep".
 //  Beneath: chronological list of sessions with day/night state.
 function SleepBar({ race, tz, palette = 'Daytime', allRaces, onPickRace }) {
+  const lang = React.useContext(window.LangContext);
   const w = window.U.weekendScore(race, tz);
   const dark = palette === 'Night';
   const text = dark ? '#f4ece0' : '#1c1a17';
@@ -329,14 +330,14 @@ function SleepBar({ race, tz, palette = 'Daytime', allRaces, onPickRace }) {
         fontFamily:'JetBrains Mono, monospace', fontSize: 10, letterSpacing:'0.18em',
         textTransform:'uppercase', color: sub,
       }}>
-        <span>Watch window</span>
+        <span>{window.t('watchWindow', lang)}</span>
         <span style={{
           display:'inline-flex', alignItems:'center', gap: 7,
           color: bandColor(w.band, dark),
           fontWeight: 600,
         }}>
           <BandGlyph band={w.band} color={bandColor(w.band, dark)}/>
-          {w.band}
+          {window.t('band' + w.band, lang)}
         </span>
       </div>
 
@@ -384,7 +385,7 @@ function SleepBar({ race, tz, palette = 'Daytime', allRaces, onPickRace }) {
               letterSpacing:'0.14em', textTransform:'uppercase',
               color: accent, whiteSpace:'nowrap',
             }}>
-              <div style={{ textAlign:'center' }}>now</div>
+              <div style={{ textAlign:'center' }}>{window.t('now', lang)}</div>
               <div style={{ width: 1.5, height: BAR_H + 8, background: accent, margin:'0 auto', marginTop: 1 }}/>
             </div>
           );
@@ -453,8 +454,8 @@ function SleepBar({ race, tz, palette = 'Daytime', allRaces, onPickRace }) {
         fontFamily:'JetBrains Mono, monospace', fontSize: 10, letterSpacing:'0.08em',
         color: sub,
       }}>
-        <span>Your night · {String(NIGHT_START).padStart(2,'0')}:00 — {String(NIGHT_END).padStart(2,'0')}:00</span>
-        <span style={{ color: text }}>{insideNight} of {sessions.length} inside</span>
+        <span>{window.t('yourNightRange', lang)(NIGHT_START, NIGHT_END)}</span>
+        <span style={{ color: text }}>{window.t('sessionsInside', lang)(insideNight, sessions.length)}</span>
       </div>
 
       {/* easiest race suggestion */}
@@ -468,7 +469,7 @@ function SleepBar({ race, tz, palette = 'Daytime', allRaces, onPickRace }) {
           <span style={{
             fontFamily:'JetBrains Mono, monospace', fontSize: 9.5, letterSpacing:'0.16em',
             textTransform:'uppercase', color: sub,
-          }}>Easiest weekend this season</span>
+          }}>{window.t('easiestWeekend', lang)}</span>
           <span style={{ display:'flex', alignItems:'center', gap: 6, color: text }}>
             <span style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight: 700, fontSize: 15 }}>
               {easiest.race.country}
@@ -485,6 +486,7 @@ function SleepBar({ race, tz, palette = 'Daytime', allRaces, onPickRace }) {
 
 // ── Countdown digits (large, monospace) ───────────────────────────────────
 function Countdown({ targetISO, tickRef, palette = 'Daytime' }) {
+  const lang = React.useContext(window.LangContext);
   const [c, setC] = React.useState(() => window.U.countdown(targetISO, new Date()));
   React.useEffect(() => {
     const id = setInterval(() => setC(window.U.countdown(targetISO, new Date())), 1000);
@@ -501,22 +503,22 @@ function Countdown({ targetISO, tickRef, palette = 'Daytime' }) {
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18, color: col }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
         <span style={big}>{c.d}</span>
-        <span style={sub}>{c.d === 1 ? 'day' : 'days'}</span>
+        <span style={sub}>{window.t(c.d === 1 ? 'day' : 'days', lang)}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, paddingBottom: 4 }}>
         <div style={{ textAlign: 'center' }}>
           <div style={smallNum}>{pad(c.h)}</div>
-          <div style={sub}>hr</div>
+          <div style={sub}>{window.t('hr', lang)}</div>
         </div>
         <div style={{ ...smallNum, opacity: 0.4, paddingBottom: 14 }}>:</div>
         <div style={{ textAlign: 'center' }}>
           <div style={smallNum}>{pad(c.m)}</div>
-          <div style={sub}>min</div>
+          <div style={sub}>{window.t('min', lang)}</div>
         </div>
         <div style={{ ...smallNum, opacity: 0.4, paddingBottom: 14 }}>:</div>
         <div style={{ textAlign: 'center' }}>
           <div style={smallNum}>{pad(c.s)}</div>
-          <div style={sub}>sec</div>
+          <div style={sub}>{window.t('sec', lang)}</div>
         </div>
       </div>
     </div>

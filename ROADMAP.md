@@ -1,59 +1,56 @@
 # Apex — Product Roadmap & Future Plans
 
-> Primary platform: **mobile browser**. All features should work without app installation.
-
 ---
 
 ## Phase 1 — Polish & Core UX (Short-term)
 
 Refinements to the current feature set before expanding scope.
 
-- [ ] Multilingual support (language switcher already stubbed in settings)
-- [ ] Persist user preferences (theme, timezone, clock format) via localStorage
-- [ ] Animated session countdown timer on the Next tab
-- [ ] Swipe gestures between tabs (touch-native navigation)
-- [ ] "Add to Home Screen" prompt — PWA manifest so it feels like an installed app
-- [ ] Offline support via Service Worker — works without signal at the circuit
-- [ ] Share a race card as an image via the native mobile Share API
-- [ ] Mobile-optimised touch targets and tap feedback throughout
+- [x] Multilingual support — English active, Simplified Chinese next (switcher already stubbed in settings)
+- [x] Enrich the cinema view — total laps, track length, lap record, corner count, inaugural GP year, all-time race wins leader at the circuit; presented in a cinematic layout
+- [x] Persist user preferences (theme, timezone, clock format) via localStorage
+- [x] Animated session countdown timer on the Next tab
+- [x] Swipe gestures between tabs for touch-native navigation
+- [x] PWA manifest + "Add to Home Screen" prompt so the app installs like a native one
+- [x] Service Worker for offline access — useful when at the circuit with poor signal
+- [x] Share a race card as an image via the native Web Share API
+- [x] Mobile-optimised touch targets and haptic-style tap feedback throughout
+- [x] "Back to now" shortcut — quickly jump to the ongoing or next upcoming race when browsing other rounds
 
 ---
 
-## Phase 2 — Data & Personalisation (Mid-term)
+## Phase 2 — Native iOS App & Data (Mid-term)
 
-Richer content and user-specific features, all accessible from mobile browser.
+Ship on the App Store while deepening the data layer across all platforms.
 
-- [ ] Browser push notifications for upcoming sessions (no app required on modern iOS/Android)
+- [ ] Native iOS app (Swift / SwiftUI) — iOS-first, Android to follow
+- [ ] Native push notifications for session reminders (reliable delivery, even when app is closed)
 - [ ] Calendar export — one-tap add to Apple Calendar / Google Calendar (.ics)
 - [ ] Driver and constructor standings table
 - [ ] Results history — past race outcomes once sessions complete
-- [ ] Favourite drivers / teams — highlight their stats on race cards
+- [ ] Favourite drivers / teams — highlight their stats across views
 - [ ] Weather forecast for race weekend location
 - [ ] Live session status — flag state, safety car, session phase (via public F1 data feeds)
-- [ ] Track facts and circuit history on the cinema card
+- [ ] Apple Watch complication — next session time at a glance
 
 ---
 
 ## Phase 3 — Social & Community (Long-term)
 
-Features that create a reason to return and share, shareable via link (no install needed).
+Features that create a reason to return and share, accessible via link on any platform.
 
-- [ ] User accounts — lightweight sign-in (Google / Apple) to sync preferences across phones
-- [ ] Shareable race card links — send a cinema card to a friend, opens in their mobile browser
-- [ ] Prediction game — pick the top 3 before each race, leaderboard among friends via share link
+- [ ] User accounts — lightweight sign-in (Apple / Google) to sync preferences across devices
+- [ ] Shareable race card links — send a cinema card to a friend, opens in browser or app
+- [ ] Prediction game — pick the top 3 before each race, leaderboard among friends
 - [ ] Watch party rooms — shared countdown with chat, join by link during a race weekend
-- [ ] Race recaps — short auto-generated summary card after each race, shareable to Instagram/WhatsApp
+- [ ] Race recaps — short auto-generated summary card after each race, shareable to Instagram / WhatsApp
 
 ---
 
-## Phase 4 — Native Apps (Later, if warranted)
+## Phase 4 — Platform Expansion
 
-Only once the mobile web audience is proven. Native adds push reliability and home screen presence, but the web version comes first.
-
-- [ ] Progressive Web App (PWA) — installable from browser, no App Store needed
-- [ ] Native iOS app (React Native)
-- [ ] Native Android app
-- [ ] Apple Watch complication — next session time at a glance
+- [ ] Android app
+- [ ] Android Wear complication
 
 ---
 

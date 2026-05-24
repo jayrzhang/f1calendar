@@ -75,7 +75,10 @@ function useJolpicaSchedule() {
   return { races, status };
 }
 
+window.LangContext = React.createContext('en');
+
 function TZSheet({ value, onChange, onClose, palette }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const sheetBg = dark ? 'rgba(20,18,16,0.92)' : 'rgba(255,255,255,0.92)';
   const text = dark ? '#f4ece0' : '#1c1a17';
@@ -101,13 +104,13 @@ function TZSheet({ value, onChange, onClose, palette }) {
         <div style={{ width: 36, height: 4, borderRadius:99, background: sub, alignSelf:'center', marginBottom: 14 }}/>
         <div style={{ padding:'0 20px 12px', display:'flex', justifyContent:'space-between', alignItems:'baseline' }}>
           <div style={{ fontFamily:'Instrument Serif, serif', fontStyle:'italic', fontSize: 26, color: text }}>
-            Your timezone
+            {window.t('yourTimezone', lang)}
           </div>
           <button onClick={onClose} style={{
             appearance:'none', border:'none', background:'transparent',
             color: sub, fontFamily:'JetBrains Mono, monospace', fontSize: 11,
             letterSpacing:'0.14em', textTransform:'uppercase', cursor:'pointer',
-          }}>Done</button>
+          }}>{window.t('done', lang)}</button>
         </div>
         <div style={{ overflowY:'auto', padding:'0 16px' }}>
           {window.U.tzList.map(tz => {
@@ -141,7 +144,7 @@ function TZSheet({ value, onChange, onClose, palette }) {
 }
 
 // ── Settings sheet ────────────────────────────────────────────────────────
-function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
+function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onLangChange }) {
   const dark   = palette === 'Night';
   const text   = window.textOn(palette);
   const sub    = window.subTextOn(palette);
@@ -184,10 +187,8 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
   ];
 
   const LANGUAGES = [
-    { code:'en', label:'English', native:'English' },
-    { code:'fr', label:'French',  native:'Français' },
-    { code:'ja', label:'Japanese',native:'日本語' },
-    { code:'es', label:'Spanish', native:'Español' },
+    { code:'en', native:'English' },
+    { code:'zh', native:'中文' },
   ];
 
   return (
@@ -211,18 +212,18 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
         {/* Header */}
         <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'baseline', flexShrink:0 }}>
           <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:30, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
-            Settings
+            {window.t('settings', lang)}
           </div>
           <button onClick={onClose} style={{
             appearance:'none', border:'none', background:'transparent', cursor:'pointer',
             fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub,
-          }}>Done</button>
+          }}>{window.t('done', lang)}</button>
         </div>
 
         <div style={{ overflowY:'auto', padding:'0 20px 36px' }}>
 
           {/* ── Appearance ── */}
-          <SectionLabel label="Appearance"/>
+          <SectionLabel label={window.t('sectionAppearance', lang)}/>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8, marginBottom:4 }}>
             {THEMES.map(({ key, bg, text: tc }) => {
               const sel = t.mode === key;
@@ -244,26 +245,18 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
           </div>
 
           {/* ── Language ── */}
-          <SectionLabel label="Language"/>
+          <SectionLabel label={window.t('sectionLanguage', lang)}/>
           <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)' }}>
-            {LANGUAGES.map(({ code, label, native }, i) => {
-              const active = code === 'en';
+            {LANGUAGES.map(({ code, native }, i) => {
+              const active = code === lang;
               return (
-                <div key={code} style={{
+                <div key={code} onClick={() => onLangChange(code)} style={{
                   display:'flex', justifyContent:'space-between', alignItems:'center',
-                  padding:'13px 14px',
+                  padding:'13px 14px', cursor:'pointer',
                   borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.07)' : '0.5px solid rgba(28,26,23,0.07)'),
-                  opacity: active ? 1 : 0.42,
+                  background: active ? (dark ? 'rgba(245,196,107,0.06)' : 'rgba(160,115,48,0.04)') : 'transparent',
                 }}>
-                  <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>
-                    {native}
-                    {!active && (
-                      <span style={{ marginLeft:8, fontFamily:'JetBrains Mono, monospace', fontSize:8, letterSpacing:'0.14em', textTransform:'uppercase',
-                        background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.08)', color:sub, padding:'2px 5px', borderRadius:4, verticalAlign:'middle' }}>
-                        Soon
-                      </span>
-                    )}
-                  </span>
+                  <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>{native}</span>
                   {active && (
                     <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
                       <path d="M1 5.5l4 4L13 1" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
@@ -275,11 +268,11 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
           </div>
 
           {/* ── Time ── */}
-          <SectionLabel label="Time"/>
+          <SectionLabel label={window.t('sectionTime', lang)}/>
           <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)' }}>
             {[
-              { label:'24-hour clock',       key:'clock24' },
-              { label:'Show track local time',key:'showTrackLocal' },
+              { label: window.t('clock24', lang),        key:'clock24' },
+              { label: window.t('showTrackLocal', lang), key:'showTrackLocal' },
             ].map(({ label, key }, i) => (
               <div key={key} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'13px 14px',
                 borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.07)' : '0.5px solid rgba(28,26,23,0.07)') }}>
@@ -290,12 +283,12 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
           </div>
 
           {/* ── Display ── */}
-          <SectionLabel label="Display"/>
+          <SectionLabel label={window.t('sectionDisplay', lang)}/>
           <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)' }}>
             <div style={{ padding:'13px 14px' }}>
-              <div style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text, marginBottom:10 }}>Layout density</div>
+              <div style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text, marginBottom:10 }}>{window.t('layoutDensity', lang)}</div>
               <div style={{ display:'flex', gap:6, background: dark ? 'rgba(0,0,0,0.25)' : 'rgba(28,26,23,0.08)', borderRadius:10, padding:4 }}>
-                {['Comfortable','Compact'].map(opt => {
+                {[['Comfortable', window.t('comfortable', lang)], ['Compact', window.t('compact', lang)]].map(([opt, optLabel]) => {
                   const sel = t.density === opt;
                   return (
                     <button key={opt} onClick={() => setTweak('density', opt)} style={{
@@ -304,23 +297,23 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
                       color: sel ? (dark ? '#1c1a17' : '#f4ece0') : sub,
                       fontFamily:'Geist, sans-serif', fontSize:13, fontWeight: sel ? 500 : 400,
                       transition:'background 180ms, color 180ms',
-                    }}>{opt}</button>
+                    }}>{optLabel}</button>
                   );
                 })}
               </div>
             </div>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'13px 14px',
               borderTop: dark ? '0.5px solid rgba(255,255,255,0.07)' : '0.5px solid rgba(28,26,23,0.07)' }}>
-              <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>Sleep impact</span>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>{window.t('sleepImpact', lang)}</span>
               <Toggle value={t.showSleep} onChange={v => setTweak('showSleep', v)}/>
             </div>
           </div>
 
           {/* ── Cinema ── */}
-          <SectionLabel label="Cinema"/>
+          <SectionLabel label={window.t('sectionCinema', lang)}/>
           <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'13px 14px' }}>
-              <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>Auto-cycle races</span>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>{window.t('autoCycle', lang)}</span>
               <Toggle value={t.autoCycleCinema} onChange={v => setTweak('autoCycleCinema', v)}/>
             </div>
             <button onClick={() => { onClose(); onEnterCinema(); }} style={{
@@ -331,7 +324,7 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
               fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:700, fontSize:15,
               display:'flex', justifyContent:'space-between', alignItems:'center',
             }}>
-              Enter cinema
+              {window.t('enterCinema', lang)}
               <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
                 <polygon points="2,1 13,5.5 2,10" fill={accent}/>
               </svg>
@@ -344,7 +337,8 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema }) {
   );
 }
 
-function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick }) {
+function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurrent, onJumpToNow }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
@@ -391,8 +385,24 @@ function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick }) {
             border: dark ? '0.5px solid rgba(255,255,255,0.14)' : '0.5px solid rgba(255,255,255,0.7)',
           }}>
             <div style={{ width:5, height:5, borderRadius:'50%', background:'#4caf50' }}/>
-            <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.14em', color:sub }}>LIVE</span>
+            <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.14em', color:sub }}>{window.t('live', lang)}</span>
           </div>
+        )}
+
+        {/* Back to now */}
+        {isOffCurrent && (
+          <button onClick={onJumpToNow} style={{
+            ...glassBtn, gap:5, padding:'7px 10px',
+            background: dark ? 'rgba(245,196,107,0.18)' : 'rgba(160,115,48,0.13)',
+            border: dark ? '0.5px solid rgba(245,196,107,0.35)' : '0.5px solid rgba(160,115,48,0.3)',
+            color: dark ? '#f5c46b' : '#a07330',
+          }}>
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+              <circle cx="5" cy="5" r="3.5" stroke="currentColor" strokeWidth="1.3"/>
+              <circle cx="5" cy="5" r="1.2" fill="currentColor"/>
+            </svg>
+            <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.14em', textTransform:'uppercase' }}>{window.t('nowBtn', lang)}</span>
+          </button>
         )}
 
         {/* Settings button */}
@@ -412,13 +422,14 @@ function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick }) {
 }
 
 function TabBar({ tab, onChange, palette }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
   const tabs = [
-    { k: 'next',   label: 'Next' },
-    { k: 'season', label: 'Season' },
-    { k: 'globe',  label: 'Globe' },
+    { k: 'next',   label: window.t('tabNext', lang) },
+    { k: 'season', label: window.t('tabSeason', lang) },
+    { k: 'globe',  label: window.t('tabGlobe', lang) },
   ];
   return (
     <div style={{
@@ -454,20 +465,43 @@ function TabBar({ tab, onChange, palette }) {
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const [tab, setTab] = React.useState('next');
+  const [lang, setLang] = React.useState(() => {
+    const stored = localStorage.getItem('apex_lang');
+    return stored && window.I18N[stored] ? stored : 'en';
+  });
+  const handleLangChange = (l) => {
+    setLang(l);
+    try { localStorage.setItem('apex_lang', l); } catch {}
+  };
   const [tz, setTz] = React.useState(() => {
+    const stored = localStorage.getItem('apex_tz');
+    if (stored && window.U.tzList.includes(stored)) return stored;
     const detected = window.U.detectTZ();
     return window.U.tzList.includes(detected) ? detected : 'UTC';
   });
+  const handleTzChange = (newTz) => {
+    setTz(newTz);
+    try { localStorage.setItem('apex_tz', newTz); } catch {}
+  };
   const [tzOpen,       setTzOpen]       = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
 
   const { races, status } = useJolpicaSchedule();
 
   // Find next race; allow user to switch focus.
+  const currentRaceId = window.U.nextRace(races, new Date()).id;
   const [focusId, setFocusId] = React.useState(() => window.U.nextRace(window.RACES, new Date()).id);
   const [cinema, setCinema] = React.useState(false);
   const focusRace = races.find(r => r.id === focusId) || races[0];
   const palette = t.mode;
+
+  const onJumpToNow = () => {
+    setFocusId(currentRaceId);
+    setTab('next');
+    requestAnimationFrame(() => {
+      document.getElementById('phone-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  };
 
   // When user picks a race from another tab, jump to NextView and morph in.
   const onPickRace = (id) => {
@@ -485,10 +519,33 @@ function App() {
     setFocusId(races[(i + 1) % races.length].id);
   };
 
+  // Swipe between tabs
+  const TABS = ['next', 'season', 'globe'];
+  const tabRef = React.useRef(tab);
+  tabRef.current = tab;
+  const swipeRef = React.useRef(null);
+  const onTouchStart = (e) => {
+    swipeRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e) => {
+    if (!swipeRef.current) return;
+    const dx = e.changedTouches[0].clientX - swipeRef.current.x;
+    const dy = e.changedTouches[0].clientY - swipeRef.current.y;
+    swipeRef.current = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const i = TABS.indexOf(tabRef.current);
+    const next = dx < 0 ? TABS[i + 1] : TABS[i - 1];
+    if (next) {
+      setTab(next);
+      document.getElementById('phone-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   // Background: morphs per race
   const bg = window.raceGradient(focusRace.hue, palette);
 
   return (
+    <window.LangContext.Provider value={lang}>
     <div style={{
       position:'absolute', inset: 0,
       background: bg, transition: 'background 900ms cubic-bezier(0.22,0.61,0.36,1)',
@@ -502,14 +559,19 @@ function App() {
       }}/>
 
       {/* scrollable content */}
-      <div id="phone-scroll" style={{
-        position:'absolute', inset: 0,
-        overflowY: 'auto', overflowX: 'hidden',
-        WebkitOverflowScrolling: 'touch',
-      }}>
+      <div id="phone-scroll"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        style={{
+          position:'absolute', inset: 0,
+          overflowY: 'auto', overflowX: 'hidden',
+          WebkitOverflowScrolling: 'touch',
+        }}>
         <TopBar tz={tz} onTzClick={() => setTzOpen(true)}
                 palette={palette} dataStatus={status}
-                onSettingsClick={() => setSettingsOpen(true)}/>
+                onSettingsClick={() => setSettingsOpen(true)}
+                isOffCurrent={focusId !== currentRaceId}
+                onJumpToNow={onJumpToNow}/>
 
         <div style={{ paddingBottom: 100 }}>
           {tab === 'next'   && <NextView race={focusRace} tz={tz}
@@ -531,13 +593,14 @@ function App() {
       <TabBar tab={tab} onChange={setTab} palette={palette}/>
 
       {tzOpen && (
-        <TZSheet value={tz} onChange={setTz} onClose={() => setTzOpen(false)} palette={palette}/>
+        <TZSheet value={tz} onChange={handleTzChange} onClose={() => setTzOpen(false)} palette={palette}/>
       )}
 
       {settingsOpen && (
         <SettingsSheet t={t} setTweak={setTweak} palette={palette}
                        onClose={() => setSettingsOpen(false)}
-                       onEnterCinema={() => setCinema(true)}/>
+                       onEnterCinema={() => setCinema(true)}
+                       lang={lang} onLangChange={handleLangChange}/>
       )}
 
       {cinema && (
@@ -547,6 +610,7 @@ function App() {
                         onClose={() => setCinema(false)}/>
       )}
     </div>
+    </window.LangContext.Provider>
   );
 }
 

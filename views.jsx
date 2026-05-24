@@ -9,6 +9,35 @@ const DISPLAY_NAME = {
   'United Arab Emirates':  'ABU DHABI',
 };
 
+const ZH_COUNTRY = {
+  'Australia':             '澳大利亚',
+  'China':                 '中国',
+  'Japan':                 '日本',
+  'Bahrain':               '巴林',
+  'Saudi Arabia':          '沙特',
+  'United States':         '美国',
+  'Canada':                '加拿大',
+  'Monaco':                '摩纳哥',
+  'Spain':                 '西班牙',
+  'Austria':               '奥地利',
+  'United Kingdom':        '英国',
+  'Belgium':               '比利时',
+  'Hungary':               '匈牙利',
+  'Netherlands':           '荷兰',
+  'Italy':                 '意大利',
+  'Azerbaijan':            '阿塞拜疆',
+  'Singapore':             '新加坡',
+  'Mexico':                '墨西哥',
+  'Brazil':                '巴西',
+  'Qatar':                 '卡塔尔',
+  'United Arab Emirates':  '阿联酋',
+};
+
+function displayCountry(country, lang) {
+  if (lang === 'zh') return ZH_COUNTRY[country] || country;
+  return DISPLAY_NAME[country] || country;
+}
+
 // Compact flag chip — uses real flag SVGs from flagcdn.com keyed by ISO 3166-1 alpha-2.
 // We map our internal race ids to country codes; multi-race countries (USA: Miami,
 // Austin, Vegas) all resolve to "us" and Spain twice (Barcelona + Madrid) to "es".
@@ -43,13 +72,14 @@ function FlagChip({ race, height = 24, style = {} }) {
 
 // ── A row in the sessions list ────────────────────────────────────────────
 function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const fmt = { weekday:'short', hour:'2-digit', minute:'2-digit', hour12: !clock24 };
   const local = window.U.fmt(s.t, tz, fmt);
   const track = window.U.fmt(s.t, s._trackTz, fmt);
   const sleepH = window.U.hourIn(s.t, tz);
   const inNight = (sleepH >= 22 || sleepH < 6);
-  const labels = ['daylight','evening','pre-dawn','after midnight','middle of night'];
+  const SLEEP_KEYS = ['sleepDaylight','sleepEvening','sleepPreDawn','sleepAfterMidnight','sleepMidnight'];
   const rating = window.U.sleepRating(sleepH);
   return (
     <div style={{
@@ -61,7 +91,7 @@ function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
         fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.12em',
         textTransform:'uppercase',
         color: isNext ? (dark ? '#f5c46b' : '#a07330') : (dark ? 'rgba(244,236,224,0.55)' : 'rgba(28,26,23,0.5)'),
-      }}>{SESSION_ABBR[s.k] || s.name}</div>
+      }}>{window.t('sess_'+s.k, lang)}</div>
       <div style={{ display:'flex', flexDirection:'column', gap:2 }}>
         <div style={{
           fontFamily:'Geist, sans-serif', fontSize:15, fontWeight:500,
@@ -78,7 +108,7 @@ function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
         <span style={{
           fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.08em',
           color: dark ? 'rgba(244,236,224,0.55)' : 'rgba(28,26,23,0.5)',
-        }}>{labels[rating.score]}</span>
+        }}>{window.t(SLEEP_KEYS[rating.score], lang)}</span>
         {/* mini moon / sun glyph */}
         {inNight ? (
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -103,6 +133,7 @@ function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
 
 // ── NEXT VIEW ─────────────────────────────────────────────────────────────
 function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palette, onOpenCinema, onPickRace, allRaces }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
@@ -129,13 +160,13 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em',
         textTransform:'uppercase', color: sub,
       }}>
-        <span>Round {String(race.round).padStart(2,'0')} · 24</span>
-        <span>{race.sprint ? 'Sprint Weekend' : 'Race Weekend'}</span>
+        <span>{window.t('roundOf', lang)} {String(race.round).padStart(2,'0')} · {window.t('outOf', lang)}</span>
+        <span>{race.sprint ? window.t('sprintWeekend', lang) : window.t('raceWeekend', lang)}</span>
       </div>
 
       {/* Title block */}
       {(() => {
-        const display = DISPLAY_NAME[race.country] || race.country;
+        const display = displayCountry(race.country, lang);
         const titleSize = display.length > 11 ? 42
                        : display.length > 7  ? 52
                                               : 60;
@@ -161,7 +192,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
               textTransform: 'uppercase',
               color: accent,
               marginTop: 8,
-            }}>Grand Prix</div>
+            }}>{window.t('grandPrix', lang)}</div>
             <div style={{
               marginTop: 6,
               fontFamily:'Geist, sans-serif', fontSize: 13, fontWeight: 400,
@@ -188,7 +219,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
             <polygon points="1,1 9,5 1,9" fill={sub}/>
           </svg>
           <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.14em', textTransform:'uppercase', color: sub }}>
-            Cinema
+            {window.t('cinemaLabel', lang)}
           </span>
         </button>
         <div style={{ marginTop: 32 }}>
@@ -212,7 +243,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
       {!racePast && nextS && (
         <div>
           <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub, marginBottom: 10 }}>
-            {SESSION_ABBR[nextS.k]} in
+            {window.t('sess_'+nextS.k, lang)} {window.t('sessIn', lang)}
           </div>
           <Countdown targetISO={nextS.t} palette={palette}/>
         </div>
@@ -239,28 +270,55 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         ))}
       </GlassCard>
 
-      {/* Cinema mode */}
-      <button onClick={onOpenCinema} style={{
-        appearance:'none', border:'none', cursor:'pointer',
-        background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.06)',
-        color: text, fontFamily:'Geist, sans-serif', fontSize: 14, fontWeight: 500,
-        padding: '14px 18px', borderRadius: 16,
-        display:'flex', alignItems:'center', justifyContent:'space-between', gap: 8,
-        backdropFilter:'blur(12px)', WebkitBackdropFilter:'blur(12px)',
-      }}>
-        <span style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:2 }}>
-          <span style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight: 700, fontSize: 22, lineHeight: 1, letterSpacing: '-0.01em' }}>
-            Enter cinema
+      {/* Cinema mode + Share */}
+      <div style={{ display:'flex', gap: 8 }}>
+        <button onClick={onOpenCinema} style={{
+          flex: 1, appearance:'none', border:'none', cursor:'pointer',
+          background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.06)',
+          color: text, fontFamily:'Geist, sans-serif', fontSize: 14, fontWeight: 500,
+          padding: '14px 18px', borderRadius: 16,
+          display:'flex', alignItems:'center', justifyContent:'space-between', gap: 8,
+          backdropFilter:'blur(12px)', WebkitBackdropFilter:'blur(12px)',
+        }}>
+          <span style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:2 }}>
+            <span style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight: 700, fontSize: 22, lineHeight: 1, letterSpacing: '-0.01em' }}>
+              {window.t('enterCinema', lang)}
+            </span>
+            <span style={{ fontSize: 11, letterSpacing:'0.08em', textTransform:'uppercase',
+                            fontFamily:'JetBrains Mono, monospace', color: sub }}>
+              {window.t('cinemaCountdownHint', lang)}
+            </span>
           </span>
-          <span style={{ fontSize: 11, letterSpacing:'0.08em', textTransform:'uppercase',
-                          fontFamily:'JetBrains Mono, monospace', color: sub }}>
-            ambient countdown · tap to exit
-          </span>
-        </span>
-        <svg width="22" height="14" viewBox="0 0 22 14" fill="none">
-          <path d="M1 7h19m0 0l-6-6m6 6l-6 6" stroke={text} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
+          <svg width="22" height="14" viewBox="0 0 22 14" fill="none">
+            <path d="M1 7h19m0 0l-6-6m6 6l-6 6" stroke={text} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+
+        {typeof navigator.share === 'function' && (
+          <button onClick={() => {
+            const display = displayCountry(race.country, lang);
+            const raceDate = window.U.fmt(race.sessions.at(-1).t, race.tz, { weekday:'short', month:'short', day:'numeric' });
+            navigator.share({
+              title: window.t('shareTitle', lang)(display, race.round),
+              text: window.t('shareText', lang)(race.round, race.circuit, raceDate),
+              url: window.location.href,
+            }).catch(() => {});
+          }} style={{
+            appearance:'none', border:'none', cursor:'pointer',
+            background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.06)',
+            color: sub, borderRadius: 16, padding: '0 18px',
+            display:'flex', alignItems:'center', justifyContent:'center',
+            backdropFilter:'blur(12px)', WebkitBackdropFilter:'blur(12px)',
+          }}>
+            <svg width="18" height="20" viewBox="0 0 18 20" fill="none">
+              <circle cx="15" cy="3" r="2.2" stroke="currentColor" strokeWidth="1.5"/>
+              <circle cx="15" cy="17" r="2.2" stroke="currentColor" strokeWidth="1.5"/>
+              <circle cx="3" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.5"/>
+              <path d="M5 8.8l7.8-4.6M5 11.2l7.8 4.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+          </button>
+        )}
+      </div>
 
       {/* Season ribbon — switch between races (bottom of view) */}
       <SeasonRibbon races={allRaces} currentId={race.id} tz={tz} palette={palette} onPickRace={onPickRace}/>
@@ -270,6 +328,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
 
 // ── Season ribbon: progress timeline + scrollable race cards ──────────────
 function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
@@ -364,7 +423,7 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
           <div style={{
             fontFamily: 'JetBrains Mono, monospace', fontSize: 8, letterSpacing: '0.12em',
             textTransform: 'uppercase', color: dark ? '#f5c46b' : '#a07330', marginBottom: 1,
-          }}>now</div>
+          }}>{window.t('now', lang)}</div>
           <div style={{ width: 2, height: 16, background: dark ? '#f5c46b' : '#a07330', borderRadius: 1 }}/>
         </div>
       </div>
@@ -372,7 +431,7 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
       {/* race card ribbon */}
       <div ref={ref} style={{
         display: 'flex', gap: 8, overflowX: 'auto', overflowY: 'hidden',
-        paddingBottom: 8, paddingTop: 2,
+        paddingBottom: 8, paddingTop: 8,
         marginLeft: -20, marginRight: -20, paddingLeft: 20, paddingRight: 20,
         scrollSnapType: 'x proximity', WebkitOverflowScrolling: 'touch',
       }}>
@@ -398,8 +457,8 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
               transition: 'width 320ms cubic-bezier(0.22,0.61,0.36,1)',
               color: '#1c1a17',
               boxShadow: isThis
-                ? '0 1px 0 rgba(255,255,255,0.75) inset, 0 10px 24px -10px rgba(60,40,20,0.32)'
-                : '0 1px 0 rgba(255,255,255,0.55) inset, 0 4px 12px -8px rgba(60,40,20,0.18)',
+                ? '0 1px 0 rgba(255,255,255,0.75) inset, 0 0 0 1px rgba(28,26,23,0.14), 0 10px 24px -10px rgba(60,40,20,0.32)'
+                : '0 1px 0 rgba(255,255,255,0.55) inset, 0 0 0 1px rgba(28,26,23,0.10), 0 4px 12px -8px rgba(60,40,20,0.18)',
               scrollSnapAlign: 'center',
             }}>
               {/* faint track silhouette as backdrop */}
@@ -476,6 +535,7 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
 
 // ── SEASON VIEW — pixel calendar ──────────────────────────────────────────
 function SeasonView({ races, tz, palette, currentId, onPickRace }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
@@ -496,7 +556,7 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
           Calendar
         </div>
         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:42, lineHeight:1, marginTop: 6, letterSpacing:'-0.02em', textTransform:'uppercase' }}>
-          24 weekends
+          {races.length} {window.t('weekends', lang)}
         </div>
         <div style={{ fontFamily:'Geist, sans-serif', fontSize:13, color: sub, marginTop: 6 }}>
           Every race, every hue. Tap a tile to focus.
@@ -552,7 +612,7 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
                       <FlagChip race={r} height={14}/>
                     </div>
                     {(() => {
-                      const display = DISPLAY_NAME[r.country] || r.country;
+                      const display = displayCountry(r.country, lang);
                       const fs = display.length > 11 ? 16 : display.length > 8 ? 19 : 22;
                       return (
                         <div style={{
@@ -573,7 +633,7 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
                         return (
                           <span key={i} style={{
                             width: 8, height: 3, borderRadius: 1,
-                            background: night ? '#8b5e1a' : 'rgba(28,26,23,0.32)',
+                            background: night ? 'rgba(28,26,23,0.82)' : 'rgba(28,26,23,0.16)',
                           }}/>
                         );
                       })}
@@ -593,12 +653,12 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
         textTransform:'uppercase', color: sub,
       }}>
         <span style={{ display:'flex', alignItems:'center', gap: 6 }}>
-          <span style={{ width: 10, height: 4, borderRadius: 1, background: sub }}/>
-          your day
+          <span style={{ width: 10, height: 4, borderRadius: 1, background: dark ? 'rgba(244,236,224,0.18)' : 'rgba(28,26,23,0.16)' }}/>
+          {window.t('yourDay', lang)}
         </span>
         <span style={{ display:'flex', alignItems:'center', gap: 6 }}>
-          <span style={{ width: 10, height: 4, borderRadius: 1, background: '#8b5e1a' }}/>
-          your night
+          <span style={{ width: 10, height: 4, borderRadius: 1, background: dark ? 'rgba(244,236,224,0.82)' : 'rgba(28,26,23,0.82)' }}/>
+          {window.t('yourNight', lang)}
         </span>
       </div>
     </div>
@@ -652,6 +712,7 @@ function geoFeatureD(feature, W, H) {
 }
 
 function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
+  const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
@@ -832,7 +893,7 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
           Flight paths · R{String(race.round).padStart(2,'0')}
         </div>
         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:36, lineHeight:1, marginTop:6, letterSpacing:'-0.02em', textTransform:'uppercase' }}>
-          {DISPLAY_NAME[race.country] || race.country}
+          {displayCountry(race.country, lang)}
         </div>
         <div style={{ fontFamily:'Geist, sans-serif', fontSize:13, color:sub, marginTop:6 }}>
           {race.circuit} · {race.city}
@@ -896,7 +957,7 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
             const hr = races.find(r => r.id === hoveredId);
             if (!hr) return null;
             const hcx = ((hr.lng+180)/360*W), hcy = ((90-hr.lat)/180*H);
-            const label = `R${String(hr.round).padStart(2,'0')} ${DISPLAY_NAME[hr.country] || hr.country}`;
+            const label = `R${String(hr.round).padStart(2,'0')} ${displayCountry(hr.country, lang)}`;
             const fs = 9 / z;
             const pw = 3 / z, ph = 2.2 / z;
             const bw = label.length * fs * 0.62 + pw * 2;
@@ -950,13 +1011,13 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
         <GlassCard>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:10 }}>
             <div>
-              <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>Distance</div>
+              <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>{window.t('distance', lang)}</div>
               <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:28, marginTop:4, letterSpacing:'-0.01em' }}>
                 {Math.round(dist).toLocaleString()} km
               </div>
             </div>
             <div>
-              <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>Est. flight</div>
+              <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>{window.t('estFlight', lang)}</div>
               <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:28, marginTop:4, letterSpacing:'-0.01em' }}>
                 {hours}h
               </div>
@@ -978,14 +1039,14 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
             How far are you from the grid?
           </div>
           <div style={{ fontFamily:'Geist, sans-serif', fontSize:12.5, color:sub, marginBottom:14, lineHeight:1.5 }}>
-            Share your location to see estimated flight times and distances to every race on the calendar.
+            {window.t('locationPrompt', lang)}
           </div>
           <button onClick={requestGeo} style={{
             appearance:'none', border:'none', cursor:'pointer',
             background: dark ? 'rgba(245,196,107,0.16)' : 'rgba(160,115,48,0.11)',
             color: accent, padding:'9px 16px', borderRadius:10,
             fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.16em', textTransform:'uppercase',
-          }}>Share location</button>
+          }}>{window.t('shareLocation', lang)}</button>
         </GlassCard>
       )}
       {geoAsked && !userPos && !geoError && (
@@ -994,7 +1055,7 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
       {geoError && (
         <GlassCard>
           <div style={{ fontFamily:'Geist, sans-serif', fontSize:13, color:sub, lineHeight:1.5 }}>
-            Location access denied. Enable it in browser settings to see flight distances from your home airport.
+            {window.t('locationDenied', lang)}
           </div>
         </GlassCard>
       )}
@@ -1123,6 +1184,7 @@ function CinemaTrack({ race, baseColor = '#f4ece0' }) {
   );
 }
 function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }) {
+  const lang = React.useContext(window.LangContext);
   const text = '#f4ece0';
   const sub = 'rgba(244,236,224,0.6)';
   const nextS = window.U.nextSession(race, new Date());
@@ -1179,10 +1241,10 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
       {/* top: meta */}
       <div>
         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.22em', textTransform:'uppercase', color: sub }}>
-          Cinema · tap to exit
+          {window.t('cinemaTapToExit', lang)}
         </div>
         {(() => {
-          const display = DISPLAY_NAME[race.country] || race.country;
+          const display = displayCountry(race.country, lang);
           const fs = display.length > 11 ? 38 : display.length > 7 ? 46 : 54;
           return (
             <>
@@ -1197,7 +1259,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
                 fontFamily: '"Titillium Web", sans-serif', fontWeight: 700,
                 fontSize: 11, letterSpacing: '0.32em', textTransform: 'uppercase',
                 color: '#f5c46b', marginTop: 8,
-              }}>Grand Prix</div>
+              }}>{window.t('grandPrix', lang)}</div>
             </>
           );
         })()}
@@ -1207,9 +1269,95 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
       </div>
 
       {/* center: track silhouette tracing */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'center', padding:'24px 0', minHeight: 200, flexShrink: 0 }}>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'center', padding:'20px 0 16px', minHeight: 180, flexShrink: 0 }}>
         <CinemaTrack race={race} baseColor={text}/>
       </div>
+
+      {/* stats strip */}
+      {(() => {
+        const st = (window.CIRCUIT_STATS || {})[race.id];
+        if (!st) return null;
+        const hr = <div style={{ height:'0.5px', background:'rgba(244,236,224,0.15)', margin:'16px 0' }}/>;
+        const monoSub = { fontFamily:'JetBrains Mono, monospace', fontSize:8, letterSpacing:'0.18em', textTransform:'uppercase', color: sub };
+        const bigItalic = { fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:26, color:text, lineHeight:1 };
+
+        const StatCell = ({ icon, label, value }) => (
+          <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:5 }}>
+              <span style={{ color:'#f5c46b', display:'flex' }}>{icon}</span>
+              <span style={monoSub}>{label}</span>
+            </div>
+            <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:17, color:text, lineHeight:1 }}>{value}</div>
+          </div>
+        );
+
+        // Icons
+        const ILaps      = () => <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M11 6A5 5 0 1 1 6 1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/><path d="M6 1l2 2M6 1l2-2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+        const ILength    = () => <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M1 6h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/><path d="M1 6l2-2M1 6l2 2M11 6l-2-2M11 6l-2 2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+        const ICorners   = () => <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 10 Q2 2 10 2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none"/><path d="M10 2l2 1.5M10 2l.5-2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
+        const ICalendar  = () => <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><rect x="1" y="2.5" width="10" height="8.5" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M1 5.5h10" stroke="currentColor" strokeWidth="1.3"/><path d="M4 1v3M8 1v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>;
+        const IAltitude  = () => <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 1.5l-4.5 9h9L6 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="M6 1.5v9" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.4"/></svg>;
+        const IDirection = () => <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6 3.5v3l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+        const IStopwatch = () => <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="8.5" r="4.8" stroke="currentColor" strokeWidth="1.4"/><path d="M7 5.5v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 1h4M7 1v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
+        const ITrophy    = () => <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4.5 2h5v4a2.5 2.5 0 0 1-5 0V2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/><path d="M4.5 3.5H3a1.2 1.2 0 0 0 0 2.4h1.5M9.5 3.5H11a1.2 1.2 0 0 0 0 2.4H9.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M7 9v2.5M5 11.5h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
+
+        return (
+          <div style={{ marginBottom:20 }}>
+            {hr}
+
+            {/* nickname */}
+            <div style={{ ...monoSub, marginBottom:16, letterSpacing:'0.14em', fontSize:9 }}>{st.nickname}</div>
+
+            {/* 6-stat grid */}
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', rowGap:18, columnGap:16 }}>
+              <StatCell icon={<ILaps/>}      label={window.t('statLaps', lang)}      value={st.laps}/>
+              <StatCell icon={<ILength/>}    label={window.t('statLength', lang)}    value={`${st.lengthKm} km`}/>
+              <StatCell icon={<ICorners/>}   label={window.t('statCorners', lang)}   value={st.corners}/>
+              <StatCell icon={<ICalendar/>}  label={window.t('statFirstGP', lang)}   value={st.firstGP}/>
+              <StatCell icon={<IAltitude/>}  label={window.t('statAltitude', lang)}  value={`${st.altitudeM} m`}/>
+              <StatCell icon={<IDirection/>} label={window.t('statDirection', lang)} value={st.direction === 'Clockwise' ? window.t('dirClockwise', lang) : window.t('dirAnti', lang)}/>
+            </div>
+
+            {hr}
+
+            {/* Lap Record */}
+            <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
+              <span style={{ color:'#f5c46b', marginTop:16, flexShrink:0 }}><IStopwatch/></span>
+              <div>
+                <div style={{ ...monoSub, marginBottom:6 }}>{window.t('statLapRecord', lang)}</div>
+                <div style={{ display:'flex', alignItems:'baseline', gap:10, flexWrap:'wrap' }}>
+                  <div style={bigItalic}>{st.lapRecord}</div>
+                  {st.recordHolder !== '—' && (
+                    <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub }}>
+                      {st.recordHolder} · {st.recordYear}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {hr}
+
+            {/* Most Wins */}
+            <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
+              <span style={{ color:'#f5c46b', marginTop:16, flexShrink:0 }}><ITrophy/></span>
+              <div>
+                <div style={{ ...monoSub, marginBottom:6 }}>{window.t('statMostWins', lang)}</div>
+                {st.mostWins > 0 ? (
+                  <div style={{ display:'flex', alignItems:'baseline', gap:10 }}>
+                    <div style={bigItalic}>{st.mostWinsHolder}</div>
+                    <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub }}>×{st.mostWins}</div>
+                  </div>
+                ) : (
+                  <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, marginTop:4 }}>{window.t('inauguralRace', lang)}</div>
+                )}
+              </div>
+            </div>
+
+            {hr}
+          </div>
+        );
+      })()}
 
       {/* bottom: countdown + tracktime + sun */}
       <div style={{ marginTop:'auto', display:'flex', justifyContent:'space-between', alignItems:'flex-end', gap: 20 }}>
@@ -1217,7 +1365,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
           {nextS && (
             <>
               <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub, marginBottom: 10 }}>
-                {SESSION_ABBR[nextS.k]} in
+                {window.t('sess_'+nextS.k, lang)} {window.t('sessIn', lang)}
               </div>
               <Countdown targetISO={nextS.t} palette="Night"/>
             </>
@@ -1229,7 +1377,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
             {trackTime}
           </div>
           <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize: 9, letterSpacing:'0.14em', textTransform:'uppercase', color: sub }}>
-            at the circuit
+            {window.t('atTheCircuit', lang)}
           </div>
         </div>
       </div>
