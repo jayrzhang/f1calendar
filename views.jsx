@@ -1,5 +1,67 @@
 // Screens: NextView (featured race), SeasonView (pixel calendar), GlobeView, CinemaOverlay.
 
+// ── Currency conversion for costs card ───────────────────────────────────────
+const _EUR = new Set(['AT','BE','CY','EE','FI','FR','DE','GR','IE','IT','LV','LT','LU','MT','MC','NL','PT','SK','SI','ES']);
+const COUNTRY_CURRENCY = (() => {
+  const m = {
+    US:'USD', GB:'GBP', JP:'JPY', CN:'CNY', AU:'AUD', CA:'CAD', BR:'BRL',
+    MX:'MXN', SG:'SGD', AE:'AED', SA:'SAR', QA:'QAR', BH:'BHD', AZ:'AZN',
+    HU:'HUF', CH:'CHF', KR:'KRW', IN:'INR', TH:'THB', MY:'MYR', HK:'HKD',
+    NZ:'NZD', ZA:'ZAR', NO:'NOK', SE:'SEK', DK:'DKK', PL:'PLN', TR:'TRY',
+  };
+  _EUR.forEach(cc => { m[cc] = 'EUR'; });
+  return m;
+})();
+const USD_RATES = {
+  USD:1, EUR:0.92, GBP:0.79, JPY:149, CNY:7.25, AUD:1.52, CAD:1.36,
+  BRL:4.95, MXN:17.2, SGD:1.34, AED:3.67, SAR:3.75, QAR:3.64, BHD:0.38,
+  AZN:1.70, HUF:354, CHF:0.90, KRW:1320, INR:83, THB:35, MYR:4.65,
+  HKD:7.83, NZD:1.63, ZAR:18.5, NOK:10.5, SEK:10.4, DKK:6.87, PLN:3.97, TRY:29.5,
+};
+function fmtCurrency(usdAmount, currency) {
+  const rate = USD_RATES[currency] || 1;
+  try {
+    return new Intl.NumberFormat(navigator.language, { style:'currency', currency, maximumFractionDigits:0 }).format(Math.round(usdAmount * rate));
+  } catch {
+    return `${currency} ${Math.round(usdAmount * rate)}`;
+  }
+}
+
+// ── Calendar export — generates .ics and triggers browser download ─────────
+function exportCalendar(race) {
+  const DUR = { fp1: 60, fp2: 60, fp3: 60, sq: 45, spr: 30, qual: 60, race: 90 };
+  const NAMES = { fp1: 'Practice 1', fp2: 'Practice 2', fp3: 'Practice 3',
+                  sq: 'Sprint Qualifying', spr: 'Sprint', qual: 'Qualifying', race: 'Race' };
+  const toICS = (iso) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '').replace(/Z$/, 'Z');
+  const addMin = (iso, m) => new Date(new Date(iso).getTime() + m * 60000).toISOString();
+  const events = race.sessions.map(s => [
+    'BEGIN:VEVENT',
+    `UID:${race.id}-${s.k}-2026@apex.f1`,
+    `DTSTART:${toICS(s.t)}`,
+    `DTEND:${toICS(addMin(s.t, DUR[s.k] || 60))}`,
+    `SUMMARY:F1 2026 ${race.country} GP — ${NAMES[s.k] || s.k}`,
+    `DESCRIPTION:Round ${race.round} · ${race.circuit} · ${race.city}`,
+    'END:VEVENT',
+  ].join('\r\n'));
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Apex F1//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',...events,'END:VCALENDAR'].join('\r\n');
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  Object.assign(document.createElement('a'), { href: url, download: `f1-${race.id}-2026.ics` }).click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Race result hook — fetches top-5 finishers for a completed race ────────
+function useRaceResult(round, isPast) {
+  const [results, setResults] = React.useState(null);
+  React.useEffect(() => {
+    if (!isPast) { setResults(null); return; }
+    fetch(`https://api.jolpica.com/ergast/v1/f1/2026/${round}/results.json`)
+      .then(r => r.json())
+      .then(data => setResults((data?.MRData?.RaceTable?.Races?.[0]?.Results ?? []).slice(0, 5)))
+      .catch(() => setResults([]));
+  }, [round, isPast]);
+  return results;
+}
+
 const SESSION_ABBR = { fp1:'FP1', fp2:'FP2', fp3:'FP3', sq:'S.QUALI', spr:'SPRINT', qual:'QUALI', race:'RACE' };
 
 // F1-broadcast style: prefer short, recognisable names for the big title.
@@ -140,6 +202,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
   const now  = new Date();
   const nextS = window.U.nextSession(race, now);
   const racePast = new Date(race.sessions.at(-1).t) < now;
+  const results = useRaceResult(race.round, racePast);
 
   // attach trackTz to sessions for SessionRow
   const sessions = race.sessions.map(s => ({ ...s, _trackTz: race.tz }));
@@ -257,6 +320,29 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         </GlassCard>
       )}
 
+      {/* Race result (past races only) */}
+      {racePast && results && results.length > 0 && (
+        <GlassCard>
+          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:10 }}>
+            {window.t('raceResult', lang)}
+          </div>
+          {results.map((r, i) => (
+            <div key={r.Driver.driverId} style={{
+              display:'grid', gridTemplateColumns:'22px 44px 1fr auto', alignItems:'center', gap:8,
+              padding:'9px 0',
+              borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.08)' : '0.5px solid rgba(28,26,23,0.08)'),
+            }}>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right' }}>{r.position}</span>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:12, fontWeight:500, color:text, letterSpacing:'0.06em' }}>{r.Driver.code}</span>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, color:sub }}>{r.Constructor?.name}</span>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right', whiteSpace:'nowrap' }}>
+                {r.Time?.time || r.status}
+              </span>
+            </div>
+          ))}
+        </GlassCard>
+      )}
+
       {/* Sessions */}
       <GlassCard>
         <div style={{
@@ -270,7 +356,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         ))}
       </GlassCard>
 
-      {/* Cinema mode + Share */}
+      {/* Cinema mode + Calendar + Share */}
       <div style={{ display:'flex', gap: 8 }}>
         <button onClick={onOpenCinema} style={{
           flex: 1, appearance:'none', border:'none', cursor:'pointer',
@@ -291,6 +377,21 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
           </span>
           <svg width="22" height="14" viewBox="0 0 22 14" fill="none">
             <path d="M1 7h19m0 0l-6-6m6 6l-6 6" stroke={text} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+
+        <button onClick={() => exportCalendar(race)} title={window.t('addToCalendar', lang)} style={{
+          appearance:'none', border:'none', cursor:'pointer',
+          background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.06)',
+          color: sub, borderRadius: 16, padding: '0 16px',
+          display:'flex', alignItems:'center', justifyContent:'center',
+          backdropFilter:'blur(12px)', WebkitBackdropFilter:'blur(12px)',
+        }}>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <rect x="1" y="3" width="16" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
+            <path d="M1 7h16" stroke="currentColor" strokeWidth="1.5"/>
+            <path d="M5 1v4M13 1v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M5 11h4M5 14h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
         </button>
 
@@ -534,12 +635,19 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
 }
 
 // ── SEASON VIEW — pixel calendar ──────────────────────────────────────────
-function SeasonView({ races, tz, palette, currentId, onPickRace }) {
+function SeasonView({ races, tz, palette, currentId, onPickRace, onOpenStandings }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
+  const accent = dark ? '#f5c46b' : '#a07330';
   const now = new Date();
+
+  // Scroll to the selected race card when this tab is opened.
+  React.useEffect(() => {
+    const el = document.querySelector(`[data-season-race="${currentId}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
 
   // Group races by month of the race day (in track tz)
   const groups = {};
@@ -552,8 +660,25 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
   return (
     <div style={{ padding: '20px 20px 32px', color: text, display:'flex', flexDirection:'column', gap: 22 }}>
       <div>
-        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub }}>
-          Calendar
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub }}>
+            Calendar
+          </div>
+          {onOpenStandings && (
+            <button onClick={onOpenStandings} style={{
+              appearance:'none', border:'none', cursor:'pointer',
+              display:'flex', alignItems:'center', gap:5,
+              padding:'6px 10px', borderRadius:99,
+              background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.07)',
+              color: accent,
+              fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.12em', textTransform:'uppercase',
+            }}>
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                <path d="M1 3h10M1 6h7M1 9h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+              {window.t('standings', lang)}
+            </button>
+          )}
         </div>
         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:42, lineHeight:1, marginTop: 6, letterSpacing:'-0.02em', textTransform:'uppercase' }}>
           {races.length} {window.t('weekends', lang)}
@@ -586,7 +711,7 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
               const isThis = r.id === currentId;
               const score = window.U.weekendScore(r, tz);
               return (
-                <button key={r.id} onClick={() => onPickRace(r.id)} style={{
+                <button key={r.id} data-season-race={r.id} onClick={() => onPickRace(r.id)} style={{
                   appearance:'none', border:'none', cursor:'pointer',
                   textAlign:'left', padding: 12, borderRadius: 16,
                   background: `linear-gradient(135deg, oklch(0.93 0.07 ${r.hue}), oklch(0.95 0.04 ${(r.hue+30)%360}))`,
@@ -711,7 +836,7 @@ function geoFeatureD(feature, W, H) {
   return '';
 }
 
-function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
+function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos, setUserPos, geoAsked, setGeoAsked, geoError, setGeoError, userCurrency, setUserCurrency }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
@@ -724,12 +849,18 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
   const next = races[(idx + 1) % races.length];
 
   const [worldFeatures, setWorldFeatures] = React.useState([]);
-  const [userPos, setUserPos] = React.useState(null);
-  const [geoAsked, setGeoAsked] = React.useState(false);
-  const [geoError, setGeoError] = React.useState(false);
   const [zoom,      setZoom]      = React.useState(1);
   const [pan,       setPan]       = React.useState({ x: 0, y: 0 });
   const [hoveredId, setHoveredId] = React.useState(null);
+
+  // Reverse-geocode once when userPos is first set to determine local currency.
+  React.useEffect(() => {
+    if (!userPos || userCurrency) return;
+    fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${userPos.lat}&longitude=${userPos.lng}&localityLanguage=en`)
+      .then(r => r.json())
+      .then(d => setUserCurrency(COUNTRY_CURRENCY[d.countryCode] || 'USD'))
+      .catch(() => setUserCurrency('USD'));
+  }, [userPos]);
 
   const svgRef   = React.useRef(null);
   const touchRef = React.useRef(null);
@@ -1060,6 +1191,38 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace }) {
         </GlassCard>
       )}
 
+      {/* Estimated costs — only after location is shared, prices in local currency */}
+      {userPos && (() => {
+        const costs = (window.RACE_COSTS || {})[race.id];
+        if (!costs) return null;
+        const currency = userCurrency || 'USD';
+        const fmtRange = (min, max) => `${fmtCurrency(min, currency)} – ${fmtCurrency(max, currency)}`;
+        return (
+          <GlassCard>
+            <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:12 }}>
+              {window.t('estCosts', lang)}
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:10 }}>
+              <div>
+                <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>{window.t('ticket3day', lang)}</div>
+                <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, marginTop:4, letterSpacing:'-0.01em', lineHeight:1.1 }}>
+                  {fmtRange(costs.ticketMin, costs.ticketMax)}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>{window.t('hotelNight', lang)}</div>
+                <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, marginTop:4, letterSpacing:'-0.01em', lineHeight:1.1 }}>
+                  {fmtRange(costs.hotelMin, costs.hotelMax)}
+                </div>
+              </div>
+            </div>
+            <div style={{ fontFamily:'Geist, sans-serif', fontSize:11.5, color:sub }}>
+              {window.t('costsDisclaimer', lang)}
+            </div>
+          </GlassCard>
+        );
+      })()}
+
       <div style={{ display:'flex', gap:8 }}>
         <button onClick={() => onPickRace(prev.id)} style={navBtn(dark)}>
           <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>← R{String(prev.round).padStart(2,'0')}</span>
@@ -1385,4 +1548,164 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
   );
 }
 
-Object.assign(window, { NextView, SeasonView, GlobeView, CinemaOverlay });
+// ── Standings sheet — driver & constructor standings with favourites ────────
+function StandingsSheet({ onClose, palette, lang }) {
+  const dark   = palette === 'Night';
+  const text   = window.textOn(palette);
+  const sub    = window.subTextOn(palette);
+  const accent = dark ? '#f5c46b' : '#a07330';
+
+  const [view,      setView]      = React.useState('drivers');
+  const [driverData, setDriverData] = React.useState(null);
+  const [constrData, setConstrData] = React.useState(null);
+  const [loading,   setLoading]   = React.useState(true);
+  const [fetchErr,  setFetchErr]  = React.useState(false);
+
+  const [favD, setFavD] = React.useState(() => new Set(window.APEX.favDrivers));
+  const [favC, setFavC] = React.useState(() => new Set(window.APEX.favConstructors));
+
+  React.useEffect(() => {
+    Promise.all([
+      fetch('https://api.jolpica.com/ergast/v1/f1/2026/driverStandings.json').then(r => r.json()),
+      fetch('https://api.jolpica.com/ergast/v1/f1/2026/constructorStandings.json').then(r => r.json()),
+    ]).then(([d, c]) => {
+      setDriverData(d?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? []);
+      setConstrData(c?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? []);
+      setLoading(false);
+    }).catch(() => { setFetchErr(true); setLoading(false); });
+  }, []);
+
+  const toggleD = (code) => { window.APEX.toggleFavDriver(code); setFavD(new Set(window.APEX.favDrivers)); };
+  const toggleC = (id)   => { window.APEX.toggleFavConstructor(id); setFavC(new Set(window.APEX.favConstructors)); };
+
+  const withFavsFirst = (list, isFav) =>
+    [...list].sort((a, b) => (isFav(a) ? 0 : 1) - (isFav(b) ? 0 : 1) || parseInt(a.position) - parseInt(b.position));
+
+  const rowBase = (isFav) => ({
+    display:'flex', alignItems:'center', gap:10, padding:'11px 14px',
+    background: isFav ? (dark ? 'rgba(245,196,107,0.06)' : 'rgba(160,115,48,0.05)') : 'transparent',
+  });
+
+  const divLine = { height:'0.5px', background: dark ? 'rgba(255,255,255,0.07)' : 'rgba(28,26,23,0.07)' };
+
+  return (
+    <div onClick={onClose} style={{
+      position:'absolute', inset:0, zIndex:100,
+      background:'rgba(0,0,0,0.2)', backdropFilter:'blur(2px)',
+      display:'flex', flexDirection:'column', justifyContent:'flex-end',
+      animation:'tzFadeIn 280ms ease',
+    }}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)',
+        backdropFilter:'blur(32px) saturate(1.5)', WebkitBackdropFilter:'blur(32px) saturate(1.5)',
+        borderTopLeftRadius:28, borderTopRightRadius:28,
+        maxHeight:'88%', display:'flex', flexDirection:'column',
+        boxShadow:'0 -8px 40px rgba(0,0,0,0.22)',
+        animation:'tzSlideUp 380ms cubic-bezier(0.22,0.61,0.36,1)',
+      }}>
+        <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
+        <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'baseline', flexShrink:0 }}>
+          <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:30, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
+            {window.t('standings', lang)}
+          </div>
+          <button onClick={onClose} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>
+            {window.t('done', lang)}
+          </button>
+        </div>
+
+        {/* Driver / Constructor toggle */}
+        <div style={{ padding:'12px 20px 0', flexShrink:0 }}>
+          <div style={{ display:'flex', gap:6, background: dark ? 'rgba(0,0,0,0.25)' : 'rgba(28,26,23,0.08)', borderRadius:10, padding:4 }}>
+            {[['drivers', window.t('driverStandings', lang)], ['constructors', window.t('constructorStandings', lang)]].map(([k, label]) => {
+              const sel = view === k;
+              return (
+                <button key={k} onClick={() => setView(k)} style={{
+                  flex:1, appearance:'none', border:'none', cursor:'pointer', borderRadius:8, padding:'8px',
+                  background: sel ? (dark ? 'rgba(244,236,224,0.92)' : 'rgba(28,26,23,0.9)') : 'transparent',
+                  color: sel ? (dark ? '#1c1a17' : '#f4ece0') : sub,
+                  fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.1em', textTransform:'uppercase',
+                  fontWeight: sel ? 500 : 400, transition:'background 180ms, color 180ms',
+                }}>{label}</button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ overflowY:'auto', padding:'10px 0 32px', flex:1 }}>
+          {loading && (
+            <div style={{ padding:'28px 20px', fontFamily:'Geist, sans-serif', fontSize:13, color:sub, textAlign:'center' }}>Loading…</div>
+          )}
+          {fetchErr && (
+            <div style={{ padding:'28px 20px', fontFamily:'Geist, sans-serif', fontSize:13, color:sub, textAlign:'center' }}>{window.t('noStandings', lang)}</div>
+          )}
+
+          {!loading && !fetchErr && view === 'drivers' && driverData && (
+            <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.03)', margin:'6px 20px 0' }}>
+              {favD.size > 0 && (
+                <div style={{ padding:'6px 14px 2px', fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:accent }}>{window.t('myFavs', lang)}</div>
+              )}
+              {withFavsFirst(driverData, d => favD.has(d.Driver.code)).map((d, i, arr) => {
+                const isFav = favD.has(d.Driver.code);
+                const prevFav = i > 0 && favD.has(arr[i-1].Driver.code);
+                return (
+                  <React.Fragment key={d.Driver.driverId}>
+                    {!isFav && prevFav && <div style={divLine}/>}
+                    <div style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
+                      <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{d.position}</span>
+                      <div style={{ flex:1 }}>
+                        <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>
+                          {d.Driver.code} <span style={{ opacity:0.55, fontWeight:400, fontSize:12 }}>{d.Driver.givenName} {d.Driver.familyName}</span>
+                        </div>
+                        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{d.Constructors?.[0]?.name}</div>
+                      </div>
+                      <div style={{ textAlign:'right', flexShrink:0 }}>
+                        <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{d.points}</div>
+                        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
+                      </div>
+                      <button onClick={() => toggleD(d.Driver.code)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
+                        {isFav ? '★' : '☆'}
+                      </button>
+                    </div>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          )}
+
+          {!loading && !fetchErr && view === 'constructors' && constrData && (
+            <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.03)', margin:'6px 20px 0' }}>
+              {favC.size > 0 && (
+                <div style={{ padding:'6px 14px 2px', fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:accent }}>{window.t('myFavs', lang)}</div>
+              )}
+              {withFavsFirst(constrData, c => favC.has(c.Constructor.constructorId)).map((c, i, arr) => {
+                const isFav = favC.has(c.Constructor.constructorId);
+                const prevFav = i > 0 && favC.has(arr[i-1].Constructor.constructorId);
+                return (
+                  <React.Fragment key={c.Constructor.constructorId}>
+                    {!isFav && prevFav && <div style={divLine}/>}
+                    <div style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
+                      <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{c.position}</span>
+                      <div style={{ flex:1 }}>
+                        <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.Constructor.name}</div>
+                        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{c.wins} {window.t('wins', lang)}</div>
+                      </div>
+                      <div style={{ textAlign:'right', flexShrink:0 }}>
+                        <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{c.points}</div>
+                        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
+                      </div>
+                      <button onClick={() => toggleC(c.Constructor.constructorId)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
+                        {isFav ? '★' : '☆'}
+                      </button>
+                    </div>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { NextView, SeasonView, GlobeView, CinemaOverlay, StandingsSheet });

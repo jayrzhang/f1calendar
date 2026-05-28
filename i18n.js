@@ -11,7 +11,7 @@ window.I18N = {
     clock24: '24-hour clock', showTrackLocal: 'Show track local time',
     layoutDensity: 'Layout density', comfortable: 'Comfortable', compact: 'Compact',
     sleepImpact: 'Sleep impact', autoCycle: 'Auto-cycle races',
-    enterCinema: 'Enter cinema', cinemaCountdownHint: 'ambient countdown · tap to exit',
+    enterCinema: 'Enter cinema', cinemaCountdownHint: 'ambient countdown',
     // Timezone sheet
     yourTimezone: 'Your timezone',
     // Race header
@@ -55,6 +55,22 @@ window.I18N = {
     // Share
     shareTitle: (name, round) => `${name} Grand Prix 2026`,
     shareText: (round, circuit, date) => `Round ${round} · ${circuit} · Race on ${date}`,
+    // Calendar export
+    addToCalendar: 'Add to calendar',
+    // Standings
+    standings: 'Standings',
+    driverStandings: 'Drivers',
+    constructorStandings: 'Constructors',
+    pts: 'PTS', wins: 'W',
+    noStandings: 'No data yet',
+    myFavs: 'My picks',
+    // Results
+    raceResult: 'Race result',
+    // Globe costs
+    estCosts: 'Est. costs',
+    ticket3day: '3-day ticket',
+    hotelNight: 'Hotel / night',
+    costsDisclaimer: 'Rough estimates · may vary',
   },
   zh: {
     // Tabs
@@ -68,7 +84,7 @@ window.I18N = {
     clock24: '24小时制', showTrackLocal: '显示赛道本地时间',
     layoutDensity: '布局密度', comfortable: '舒适', compact: '紧凑',
     sleepImpact: '睡眠影响', autoCycle: '自动切换赛程',
-    enterCinema: '进入影院', cinemaCountdownHint: '环境倒计时 · 点击退出',
+    enterCinema: '影院模式', cinemaCountdownHint: '环境倒计时',
     // Timezone sheet
     yourTimezone: '时区选择',
     // Race header
@@ -112,6 +128,22 @@ window.I18N = {
     // Share
     shareTitle: (name, round) => `${name} 大奖赛 2026`,
     shareText: (round, circuit, date) => `第${round}站 · ${circuit} · 正赛 ${date}`,
+    // Calendar export
+    addToCalendar: '添加到日历',
+    // Standings
+    standings: '积分榜',
+    driverStandings: '车手',
+    constructorStandings: '车队',
+    pts: '分', wins: '胜',
+    noStandings: '暂无积分数据',
+    myFavs: '我的收藏',
+    // Results
+    raceResult: '比赛结果',
+    // Globe costs
+    estCosts: '预计费用',
+    ticket3day: '3日票价',
+    hotelNight: '每晚住宿',
+    costsDisclaimer: '粗略估算 · 仅供参考',
   },
 };
 

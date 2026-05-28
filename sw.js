@@ -1,4 +1,4 @@
-const CACHE = 'apex-v4';
+const CACHE = 'apex-v5';
 const SHELL = [
   '/',
   '/index.html',
@@ -7,6 +7,8 @@ const SHELL = [
   '/races.js',
   '/circuit-stats.js',
   '/i18n.js',
+  '/gates.js',
+  '/race-costs.js',
   '/app.jsx',
   '/views.jsx',
   '/components.jsx',

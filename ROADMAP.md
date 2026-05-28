@@ -19,26 +19,38 @@ Refinements to the current feature set before expanding scope.
 
 ---
 
-## Phase 2 — Native iOS App & Data (Mid-term)
+## Phase 2 — Browser App Features (Mid-term)
 
-Ship on the App Store while deepening the data layer across all platforms.
+Deepen the data layer and add power-user features, all accessible without installing anything.
+
+- [x] Paywall readiness — gate-ready architecture so premium features can be locked behind a subscription with minimal code changes; all gates open for now
+- [x] Globe tab cost layer — alongside flight distance, surface estimated race weekend costs: average ticket price (3-day) and hotel rates for race week
+- [x] Season tab auto-scroll — on tab entry, scroll the season list to bring the currently selected race into view
+- [x] Calendar export — one-tap .ics download to add all sessions to Apple Calendar / Google Calendar
+- [x] Driver and constructor standings table — live data from Jolpica, accessible from Season tab
+- [x] Results history — top-5 finishers shown in Next tab once a race is complete
+- [x] Favourite drivers / teams — star any driver or constructor in the standings; favourites float to the top and persist across sessions
+- [x] Costs card — shown only after location is shared, prices auto-converted to the user's local currency via reverse geocoding
+- [x] Costs card — display a low–high price range per cost type instead of a single figure
+- [ ] Weather forecast for race weekend location — blocked pending weather API key
+
+---
+
+## Phase 3 — Native iOS App
+
+Bring the experience to the App Store with features that only a native app can deliver reliably.
 
 - [ ] Native iOS app (Swift / SwiftUI) — iOS-first, Android to follow
 - [ ] Native push notifications for session reminders (reliable delivery, even when app is closed)
-- [ ] Calendar export — one-tap add to Apple Calendar / Google Calendar (.ics)
-- [ ] Driver and constructor standings table
-- [ ] Results history — past race outcomes once sessions complete
-- [ ] Favourite drivers / teams — highlight their stats across views
-- [ ] Weather forecast for race weekend location
-- [ ] Live session status — flag state, safety car, session phase (via public F1 data feeds)
 - [ ] Apple Watch complication — next session time at a glance
 
 ---
 
-## Phase 3 — Social & Community (Long-term)
+## Phase 4 — Social & Community (Long-term)
 
 Features that create a reason to return and share, accessible via link on any platform.
 
+- [ ] Live session status — flag state, safety car, session phase (via public F1 data feeds)
 - [ ] User accounts — lightweight sign-in (Apple / Google) to sync preferences across devices
 - [ ] Shareable race card links — send a cinema card to a friend, opens in browser or app
 - [ ] Prediction game — pick the top 3 before each race, leaderboard among friends
@@ -47,7 +59,7 @@ Features that create a reason to return and share, accessible via link on any pl
 
 ---
 
-## Phase 4 — Platform Expansion
+## Phase 5 — Platform Expansion
 
 - [ ] Android app
 - [ ] Android Wear complication

@@ -483,8 +483,9 @@ function App() {
     setTz(newTz);
     try { localStorage.setItem('apex_tz', newTz); } catch {}
   };
-  const [tzOpen,       setTzOpen]       = React.useState(false);
-  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [tzOpen,        setTzOpen]        = React.useState(false);
+  const [settingsOpen,  setSettingsOpen]  = React.useState(false);
+  const [standingsOpen, setStandingsOpen] = React.useState(false);
 
   const { races, status } = useJolpicaSchedule();
 
@@ -494,6 +495,11 @@ function App() {
   const [cinema, setCinema] = React.useState(false);
   const focusRace = races.find(r => r.id === focusId) || races[0];
   const palette = t.mode;
+
+  const [userPos,      setUserPos]      = React.useState(null);
+  const [geoAsked,    setGeoAsked]    = React.useState(false);
+  const [geoError,    setGeoError]    = React.useState(false);
+  const [userCurrency, setUserCurrency] = React.useState(null);
 
   const onJumpToNow = () => {
     setFocusId(currentRaceId);
@@ -582,10 +588,15 @@ function App() {
                                           onPickRace={onPickRace}
                                           onOpenCinema={() => setCinema(true)}/>}
           {tab === 'season' && <SeasonView races={races} tz={tz} palette={palette}
-                                            currentId={focusId} onPickRace={onPickRace}/>}
+                                            currentId={focusId} onPickRace={onPickRace}
+                                            onOpenStandings={() => setStandingsOpen(true)}/>}
           {tab === 'globe'  && <GlobeView races={races} currentId={focusId} tz={tz}
                                            palette={palette} clock24={t.clock24}
-                                           onPickRace={(id) => setFocusId(id)}/>}
+                                           onPickRace={(id) => setFocusId(id)}
+                                           userPos={userPos} setUserPos={setUserPos}
+                                           geoAsked={geoAsked} setGeoAsked={setGeoAsked}
+                                           geoError={geoError} setGeoError={setGeoError}
+                                           userCurrency={userCurrency} setUserCurrency={setUserCurrency}/>}
         </div>
       </div>
 
@@ -608,6 +619,10 @@ function App() {
                         autoCycle={t.autoCycleCinema}
                         races={races} onCycle={onCycleCinema}
                         onClose={() => setCinema(false)}/>
+      )}
+
+      {standingsOpen && (
+        <StandingsSheet onClose={() => setStandingsOpen(false)} palette={palette} lang={lang}/>
       )}
     </div>
     </window.LangContext.Provider>
