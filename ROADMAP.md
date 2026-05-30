@@ -27,7 +27,7 @@ Deepen the data layer and add power-user features, all accessible without instal
 - [x] Globe tab cost layer — alongside flight distance, surface estimated race weekend costs: average ticket price (3-day) and hotel rates for race week
 - [x] Season tab auto-scroll — on tab entry, scroll the season list to bring the currently selected race into view
 - [x] Calendar export — one-tap .ics download to add all sessions to Apple Calendar / Google Calendar
-- [x] Driver and constructor standings table — live data from Jolpica, accessible from Season tab
+- [x] Driver and constructor standings table — live data from the self-hosted backend, accessible from Season tab
 - [x] Results history — top-5 finishers shown in Next tab once a race is complete
 - [x] Favourite drivers / teams — star any driver or constructor in the standings; favourites float to the top and persist across sessions
 - [x] Costs card — shown only after location is shared, prices auto-converted to the user's local currency via reverse geocoding
@@ -35,7 +35,7 @@ Deepen the data layer and add power-user features, all accessible without instal
 - [x] Costs card value label — tag each venue as Budget / Mid-range / Premium so the relative cost is readable at a glance without comparing numbers
 - [x] Standings placement — standings button added to the TopBar so it's one tap from any tab
 - [x] Scroll-to-top button — floating shortcut on Season and Next tabs to jump back to the top after scrolling deep into the content
-- [ ] Results and standings data source — Jolpica is non-commercial only; build a self-hosted backend (separate project) to serve live race results and standings reliably
+- [x] Results and standings data source — self-hosted backend (separate `apex-backend` repo) serves live race results and standings, commercial-friendly (facts re-keyed from Wikipedia)
 
 ---
 

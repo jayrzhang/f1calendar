@@ -1,7 +1,8 @@
-const CACHE = 'apex-v5';
+const CACHE = 'apex-v9';
 const SHELL = [
   '/',
   '/index.html',
+  '/config.js',
   '/utils.js',
   '/tracks.js',
   '/races.js',
@@ -35,8 +36,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
 
-  // Network-first for the live schedule API
-  if (url.hostname === 'api.jolpica.com') {
+  // Network-first for the backend API (results / standings / schedule), any host
+  if (url.pathname.startsWith('/apex/v1/')) {
     e.respondWith(
       fetch(e.request).catch(() => caches.match(e.request))
     );

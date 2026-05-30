@@ -33,6 +33,7 @@
   }
   button, [role="button"], a { touch-action: manipulation; }
 </style>
+<script src="config.js"></script>
 <script>
   document.addEventListener('click', function(e) {
     if (e.target.closest('button') && navigator.vibrate) navigator.vibrate(1);

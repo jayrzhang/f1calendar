@@ -4,7 +4,7 @@
 
 Apex is a mobile-first Progressive Web App (PWA) for the 2026 F1 season. It shows session schedules, countdown timers, sleep-impact ratings, a globe view with flight distances and race costs, driver/constructor standings, and a cinematic race card overlay. The app targets global F1 fans and is designed to feel like a native iOS app in a mobile browser.
 
-Current stage: Phase 2 feature-complete (browser app). A separate backend project is planned to replace Jolpica for results/standings data. Phase 3 (native iOS) is future scope. Deployed on Vercel/Netlify from the `main` branch.
+Current stage: Phase 2 feature-complete (browser app). Live results and standings come from a self-hosted backend (separate repo, `apex-backend`). Phase 3 (native iOS) is future scope. Deployed on Vercel/Netlify from the `main` branch.
 
 ---
 
@@ -14,9 +14,9 @@ Current stage: Phase 2 feature-complete (browser app). A separate backend projec
 - **Google Fonts**: Geist (body), Instrument Serif (italic headings), JetBrains Mono (labels/data), Titillium Web (bold titles)
 - **TopoJSON** for the globe map rendering
 - **External APIs**:
-  - Jolpica (Ergast-compatible): schedule, race results, standings — `https://api.jolpica.com/ergast/v1/f1/2026/`
+  - Apex backend (self-hosted, separate `apex-backend` repo): race results and standings — base URL (ending in `/apex/v1`) resolved in `config.js` (e.g. `http://localhost:4000/apex/v1`), endpoints `/seasons/2026/races`, `/seasons/2026/races/:round/results`, `/seasons/2026/standings/drivers`, `/seasons/2026/standings/constructors`
   - BigDataCloud: reverse geocoding from lat/lng to country code — no API key required
-- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v5`)
+- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v9`)
 - No TypeScript, no test runner, no linter
 
 ---
@@ -70,7 +70,7 @@ State lives in `App` (app.jsx) when it must survive tab switches, since tab view
 
 **No build step.** The app runs as static files served directly. This was a deliberate choice for fast prototyping and simple deployment. The tradeoff: Babel transpiles JSX at runtime on first load (slower), no tree-shaking, no TypeScript. Acceptable for this project's scale.
 
-**Static race data as offline fallback.** `window.RACES` is always populated with plausible 2026 session times. On load, `useJolpicaSchedule()` fetches live data from Jolpica and merges it in. If the API fails or the user is offline, the static data still works. Service Worker uses cache-first for the app shell and network-first for Jolpica.
+**Static schedule, live results/standings.** `window.RACES` (full 2026 session times in local timezones) is the schedule source — `useSchedule()` returns it directly, so the schedule works offline. Results and standings are fetched live from the backend in `views.jsx`. Service Worker uses cache-first for the app shell and network-first for the backend API (`/apex/v1/` paths).
 
 **All amounts stored in USD, converted at display time.** `race-costs.js` stores min/max values in USD. `fmtCurrency(usdAmount, userCurrency)` in `views.jsx` converts using static rates and formats with `Intl.NumberFormat`. Exchange rates are hardcoded and will drift — intentional tradeoff to avoid a live rates API.
 
@@ -120,7 +120,7 @@ State lives in `App` (app.jsx) when it must survive tab switches, since tab view
 - Native iOS app (Swift/SwiftUI)
 - Push notifications, Apple Watch complication
 - Live session status, user accounts, prediction game, watch party rooms
-- Self-hosted backend (separate project) to replace Jolpica for results and standings
+- Expand the self-hosted backend (separate `apex-backend` repo) with more endpoints as needed
 
 ---
 
@@ -154,7 +154,7 @@ When adding or significantly changing files, bump the cache version in `sw.js` (
 
 **Season ribbon stops touch propagation intentionally.** The horizontally-scrollable race ribbon in the Next tab calls `e.stopPropagation()` on `touchStart`/`touchEnd` to prevent horizontal swipes from triggering the tab-switch gesture. Don't remove it — without it, scrolling the ribbon switches tabs on mobile.
 
-**Jolpica data lag.** The API has the 2026 schedule but results and standings only appear after races are run. Empty arrays from results/standings endpoints are expected and not a code bug. A self-hosted backend is planned as a commercial-friendly replacement.
+**Results/standings data lag.** Results and standings only appear after races are run, so empty arrays from those endpoints early in the season are expected and not a code bug. The backend re-keys facts from Wikipedia, which fills in after each race weekend.
 
 **Babel runtime compilation.** First page load downloads `babel.min.js` (~1MB) and transpiles all `.jsx` files. Noticeably slower than a pre-built app. This is a known tradeoff.
 

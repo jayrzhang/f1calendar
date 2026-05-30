@@ -3,76 +3,12 @@
 
 const TWEAK_DEFAULTS = JSON.parse(document.getElementById('tweaks-defaults').textContent.replace(/\/\*EDITMODE-(BEGIN|END)\*\//g, ''));
 
-// Jolpica (Ergast-compatible) circuit ID → our internal race ID
-const CIRCUIT_ID_MAP = {
-  albert_park:   'aus',
-  shanghai:      'chn',
-  suzuka:        'jpn',
-  bahrain:       'bhr',
-  jeddah:        'sau',
-  miami:         'mia',
-  villeneuve:    'can',
-  monaco:        'mon',
-  catalunya:     'esp',
-  red_bull_ring: 'aut',
-  silverstone:   'gbr',
-  spa:           'bel',
-  hungaroring:   'hun',
-  zandvoort:     'ned',
-  monza:         'ita',
-  madrid:        'spa',
-  baku:          'azb',
-  marina_bay:    'sgp',
-  americas:      'usa',
-  rodriguez:     'mex',
-  interlagos:    'bra',
-  las_vegas:     'vgs',
-  losail:        'qat',
-  yas_marina:    'abu',
-};
-
-function buildSessions(apiRace) {
-  const isSprint = !!(apiRace.Sprint || apiRace.SprintQualifying);
-  const sessions = [];
-  const add = (k, name, field) => {
-    if (field?.date && field?.time) sessions.push({ k, name, t: `${field.date}T${field.time}` });
-  };
-  add('fp1', 'Practice 1', apiRace.FirstPractice);
-  if (isSprint) {
-    add('sq',  'Sprint Qualifying', apiRace.SprintQualifying);
-    add('spr', 'Sprint',            apiRace.Sprint);
-  } else {
-    add('fp2', 'Practice 2', apiRace.SecondPractice);
-    add('fp3', 'Practice 3', apiRace.ThirdPractice);
-  }
-  add('qual', 'Qualifying', apiRace.Qualifying);
-  if (apiRace.date) sessions.push({ k: 'race', name: 'Race', t: `${apiRace.date}T${apiRace.time || '00:00:00Z'}` });
-  return { isSprint, sessions };
-}
-
-function useJolpicaSchedule() {
-  const [races, setRaces] = React.useState(window.RACES);
-  const [status, setStatus] = React.useState('loading'); // 'loading' | 'live' | 'static'
-
-  React.useEffect(() => {
-    fetch('https://api.jolpica.com/ergast/v1/f1/2026.json')
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(data => {
-        const apiRaces = data?.MRData?.RaceTable?.Races ?? [];
-        if (!apiRaces.length) { setStatus('static'); return; }
-        const merged = window.RACES.map(staticRace => {
-          const apiRace = apiRaces.find(r => CIRCUIT_ID_MAP[r.Circuit?.circuitId] === staticRace.id);
-          if (!apiRace) return staticRace;
-          const { isSprint, sessions } = buildSessions(apiRace);
-          return { ...staticRace, sprint: isSprint, sessions };
-        });
-        setRaces(merged);
-        setStatus('live');
-      })
-      .catch(() => setStatus('static'));
-  }, []);
-
-  return { races, status };
+// The schedule comes from the built-in static RACES data (full session times in
+// local timezones) — the app's offline-first source. Results and standings are
+// fetched live from the backend (see views.jsx); the schedule stays static
+// because no commercial API supplies F1 session times cleanly.
+function useSchedule() {
+  return { races: window.RACES, status: 'static' };
 }
 
 window.LangContext = React.createContext('en');
@@ -496,7 +432,7 @@ function App() {
   const [settingsOpen,  setSettingsOpen]  = React.useState(false);
   const [standingsOpen, setStandingsOpen] = React.useState(false);
 
-  const { races, status } = useJolpicaSchedule();
+  const { races, status } = useSchedule();
 
   // Find next race; allow user to switch focus.
   const currentRaceId = window.U.nextRace(races, new Date()).id;

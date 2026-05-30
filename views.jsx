@@ -61,9 +61,9 @@ function useRaceResult(round, isPast) {
   const [results, setResults] = React.useState(null);
   React.useEffect(() => {
     if (!isPast) { setResults(null); return; }
-    fetch(`https://api.jolpica.com/ergast/v1/f1/2026/${round}/results.json`)
+    fetch(`${window.API_BASE}/seasons/2026/races/${round}/results`)
       .then(r => r.json())
-      .then(data => setResults((data?.MRData?.RaceTable?.Races?.[0]?.Results ?? []).slice(0, 5)))
+      .then(data => setResults((data?.results ?? []).slice(0, 5)))
       .catch(() => setResults([]));
   }, [round, isPast]);
   return results;
@@ -334,16 +334,16 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
             {window.t('raceResult', lang)}
           </div>
           {results.map((r, i) => (
-            <div key={r.Driver.driverId} style={{
+            <div key={r.driver.driverId} style={{
               display:'grid', gridTemplateColumns:'22px 44px 1fr auto', alignItems:'center', gap:8,
               padding:'9px 0',
               borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.08)' : '0.5px solid rgba(28,26,23,0.08)'),
             }}>
               <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right' }}>{r.position}</span>
-              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:12, fontWeight:500, color:text, letterSpacing:'0.06em' }}>{r.Driver.code}</span>
-              <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, color:sub }}>{r.Constructor?.name}</span>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:12, fontWeight:500, color:text, letterSpacing:'0.06em' }}>{r.driver.code}</span>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, color:sub }}>{r.constructor?.name}</span>
               <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right', whiteSpace:'nowrap' }}>
-                {r.Time?.time || r.status}
+                {r.time || r.status}
               </span>
             </div>
           ))}
@@ -1575,11 +1575,11 @@ function StandingsSheet({ onClose, palette, lang }) {
 
   React.useEffect(() => {
     Promise.all([
-      fetch('https://api.jolpica.com/ergast/v1/f1/2026/driverStandings.json').then(r => r.json()),
-      fetch('https://api.jolpica.com/ergast/v1/f1/2026/constructorStandings.json').then(r => r.json()),
+      fetch(`${window.API_BASE}/seasons/2026/standings/drivers`).then(r => r.json()),
+      fetch(`${window.API_BASE}/seasons/2026/standings/constructors`).then(r => r.json()),
     ]).then(([d, c]) => {
-      setDriverData(d?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? []);
-      setConstrData(c?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? []);
+      setDriverData(d?.standings ?? []);
+      setConstrData(c?.standings ?? []);
       setLoading(false);
     }).catch(() => { setFetchErr(true); setLoading(false); });
   }, []);
@@ -1653,25 +1653,25 @@ function StandingsSheet({ onClose, palette, lang }) {
               {favD.size > 0 && (
                 <div style={{ padding:'6px 14px 2px', fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:accent }}>{window.t('myFavs', lang)}</div>
               )}
-              {withFavsFirst(driverData, d => favD.has(d.Driver.code)).map((d, i, arr) => {
-                const isFav = favD.has(d.Driver.code);
-                const prevFav = i > 0 && favD.has(arr[i-1].Driver.code);
+              {withFavsFirst(driverData, d => favD.has(d.driver.code)).map((d, i, arr) => {
+                const isFav = favD.has(d.driver.code);
+                const prevFav = i > 0 && favD.has(arr[i-1].driver.code);
                 return (
-                  <React.Fragment key={d.Driver.driverId}>
+                  <React.Fragment key={d.driver.driverId}>
                     {!isFav && prevFav && <div style={divLine}/>}
                     <div style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
                       <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{d.position}</span>
                       <div style={{ flex:1 }}>
                         <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>
-                          {d.Driver.code} <span style={{ opacity:0.55, fontWeight:400, fontSize:12 }}>{d.Driver.givenName} {d.Driver.familyName}</span>
+                          {d.driver.code} <span style={{ opacity:0.55, fontWeight:400, fontSize:12 }}>{d.driver.givenName} {d.driver.familyName}</span>
                         </div>
-                        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{d.Constructors?.[0]?.name}</div>
+                        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{d.constructor?.name}</div>
                       </div>
                       <div style={{ textAlign:'right', flexShrink:0 }}>
                         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{d.points}</div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                       </div>
-                      <button onClick={() => toggleD(d.Driver.code)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
+                      <button onClick={() => toggleD(d.driver.code)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
                         {isFav ? '★' : '☆'}
                       </button>
                     </div>
@@ -1686,23 +1686,23 @@ function StandingsSheet({ onClose, palette, lang }) {
               {favC.size > 0 && (
                 <div style={{ padding:'6px 14px 2px', fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:accent }}>{window.t('myFavs', lang)}</div>
               )}
-              {withFavsFirst(constrData, c => favC.has(c.Constructor.constructorId)).map((c, i, arr) => {
-                const isFav = favC.has(c.Constructor.constructorId);
-                const prevFav = i > 0 && favC.has(arr[i-1].Constructor.constructorId);
+              {withFavsFirst(constrData, c => favC.has(c.constructor.constructorId)).map((c, i, arr) => {
+                const isFav = favC.has(c.constructor.constructorId);
+                const prevFav = i > 0 && favC.has(arr[i-1].constructor.constructorId);
                 return (
-                  <React.Fragment key={c.Constructor.constructorId}>
+                  <React.Fragment key={c.constructor.constructorId}>
                     {!isFav && prevFav && <div style={divLine}/>}
                     <div style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
                       <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{c.position}</span>
                       <div style={{ flex:1 }}>
-                        <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.Constructor.name}</div>
+                        <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.constructor.name}</div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{c.wins} {window.t('wins', lang)}</div>
                       </div>
                       <div style={{ textAlign:'right', flexShrink:0 }}>
                         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{c.points}</div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                       </div>
-                      <button onClick={() => toggleC(c.Constructor.constructorId)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
+                      <button onClick={() => toggleC(c.constructor.constructorId)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
                         {isFav ? '★' : '☆'}
                       </button>
                     </div>
