@@ -18,6 +18,13 @@ const USD_RATES = {
   AZN:1.70, HUF:354, CHF:0.90, KRW:1320, INR:83, THB:35, MYR:4.65,
   HKD:7.83, NZD:1.63, ZAR:18.5, NOK:10.5, SEK:10.4, DKK:6.87, PLN:3.97, TRY:29.5,
 };
+function getCostLabel(costs) {
+  // Classify by minimum ticket price — represents the cheapest realistic entry point.
+  if (costs.ticketMin < 200) return 'budget';
+  if (costs.ticketMin < 350) return 'midRange';
+  return 'premium';
+}
+
 function fmtCurrency(usdAmount, currency) {
   const rate = USD_RATES[currency] || 1;
   try {
@@ -529,12 +536,17 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
         </div>
       </div>
 
+      <style>{`.apex-ribbon::-webkit-scrollbar{display:none}`}</style>
       {/* race card ribbon */}
-      <div ref={ref} style={{
+      <div ref={ref} className="apex-ribbon"
+        onTouchStart={e => e.stopPropagation()}
+        onTouchEnd={e => e.stopPropagation()}
+        style={{
         display: 'flex', gap: 8, overflowX: 'auto', overflowY: 'hidden',
         paddingBottom: 8, paddingTop: 8,
         marginLeft: -20, marginRight: -20, paddingLeft: 20, paddingRight: 20,
         scrollSnapType: 'x proximity', WebkitOverflowScrolling: 'touch',
+        scrollbarWidth: 'none', msOverflowStyle: 'none',
       }}>
         {races.map(r => {
           const past = new Date(r.sessions.at(-1).t) < now;
@@ -635,7 +647,7 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
 }
 
 // ── SEASON VIEW — pixel calendar ──────────────────────────────────────────
-function SeasonView({ races, tz, palette, currentId, onPickRace, onOpenStandings }) {
+function SeasonView({ races, tz, palette, currentId, onPickRace }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
@@ -660,25 +672,8 @@ function SeasonView({ races, tz, palette, currentId, onPickRace, onOpenStandings
   return (
     <div style={{ padding: '20px 20px 32px', color: text, display:'flex', flexDirection:'column', gap: 22 }}>
       <div>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub }}>
-            Calendar
-          </div>
-          {onOpenStandings && (
-            <button onClick={onOpenStandings} style={{
-              appearance:'none', border:'none', cursor:'pointer',
-              display:'flex', alignItems:'center', gap:5,
-              padding:'6px 10px', borderRadius:99,
-              background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.07)',
-              color: accent,
-              fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.12em', textTransform:'uppercase',
-            }}>
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                <path d="M1 3h10M1 6h7M1 9h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-              </svg>
-              {window.t('standings', lang)}
-            </button>
-          )}
+        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub }}>
+          Calendar
         </div>
         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:42, lineHeight:1, marginTop: 6, letterSpacing:'-0.02em', textTransform:'uppercase' }}>
           {races.length} {window.t('weekends', lang)}
@@ -1197,10 +1192,24 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos
         if (!costs) return null;
         const currency = userCurrency || 'USD';
         const fmtRange = (min, max) => `${fmtCurrency(min, currency)} – ${fmtCurrency(max, currency)}`;
+        const labelKey = getCostLabel(costs);
+        const LABEL_COLOR = { budget: '#2f8a4a', midRange: '#c98412', premium: '#a8254f' };
+        const LABEL_COLOR_DARK = { budget: '#7ee29c', midRange: '#ffc657', premium: '#ff5b8a' };
+        const labelColor = dark ? LABEL_COLOR_DARK[labelKey] : LABEL_COLOR[labelKey];
         return (
           <GlassCard>
-            <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:12 }}>
-              {window.t('estCosts', lang)}
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
+              <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub }}>
+                {window.t('estCosts', lang)}
+              </div>
+              <div style={{
+                fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.12em', textTransform:'uppercase',
+                color: labelColor, background: `${labelColor}18`,
+                border: `0.5px solid ${labelColor}55`,
+                borderRadius: 99, padding: '3px 8px',
+              }}>
+                {window.t(`costLabel${labelKey.charAt(0).toUpperCase() + labelKey.slice(1)}`, lang)}
+              </div>
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:10 }}>
               <div>

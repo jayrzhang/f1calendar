@@ -71,6 +71,7 @@ window.I18N = {
     ticket3day: '3-day ticket',
     hotelNight: 'Hotel / night',
     costsDisclaimer: 'Rough estimates · may vary',
+    costLabelBudget: 'Budget', costLabelMidRange: 'Mid-range', costLabelPremium: 'Premium',
   },
   zh: {
     // Tabs
@@ -144,6 +145,7 @@ window.I18N = {
     ticket3day: '3日票价',
     hotelNight: '每晚住宿',
     costsDisclaimer: '粗略估算 · 仅供参考',
+    costLabelBudget: '经济', costLabelMidRange: '中等', costLabelPremium: '高价',
   },
 };
 

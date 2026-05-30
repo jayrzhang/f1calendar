@@ -32,7 +32,10 @@ Deepen the data layer and add power-user features, all accessible without instal
 - [x] Favourite drivers / teams — star any driver or constructor in the standings; favourites float to the top and persist across sessions
 - [x] Costs card — shown only after location is shared, prices auto-converted to the user's local currency via reverse geocoding
 - [x] Costs card — display a low–high price range per cost type instead of a single figure
-- [ ] Weather forecast for race weekend location — blocked pending weather API key
+- [x] Costs card value label — tag each venue as Budget / Mid-range / Premium so the relative cost is readable at a glance without comparing numbers
+- [x] Standings placement — standings button added to the TopBar so it's one tap from any tab
+- [x] Scroll-to-top button — floating shortcut on Season and Next tabs to jump back to the top after scrolling deep into the content
+- [ ] Results and standings data source — Jolpica is non-commercial only; build a self-hosted backend (separate project) to serve live race results and standings reliably
 
 ---
 
@@ -56,6 +59,8 @@ Features that create a reason to return and share, accessible via link on any pl
 - [ ] Prediction game — pick the top 3 before each race, leaderboard among friends
 - [ ] Watch party rooms — shared countdown with chat, join by link during a race weekend
 - [ ] Race recaps — short auto-generated summary card after each race, shareable to Instagram / WhatsApp
+- [ ] Weather forecast for race weekend location — blocked pending weather API key
+- [ ] Live cost data — replace hardcoded static estimates with real-time pricing from a travel or ticketing API for tickets, hotels, and flights
 
 ---
 

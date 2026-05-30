@@ -337,7 +337,7 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
   );
 }
 
-function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurrent, onJumpToNow }) {
+function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurrent, onJumpToNow, onOpenStandings }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
@@ -404,6 +404,15 @@ function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurr
             <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.14em', textTransform:'uppercase' }}>{window.t('nowBtn', lang)}</span>
           </button>
         )}
+
+        {/* Standings button */}
+        <button onClick={onOpenStandings} style={{ ...glassBtn, padding:'9px 11px' }} title="Standings">
+          <svg width="14" height="13" viewBox="0 0 14 13" fill="none">
+            <rect x="5" y="0" width="4" height="13" rx="1" fill="currentColor"/>
+            <rect x="0" y="4" width="4" height="9" rx="1" fill="currentColor" opacity="0.7"/>
+            <rect x="10" y="6" width="4" height="7" rx="1" fill="currentColor" opacity="0.5"/>
+          </svg>
+        </button>
 
         {/* Settings button */}
         <button onClick={onSettingsClick} style={{ ...glassBtn, padding:'9px 11px' }} title="Settings">
@@ -500,6 +509,10 @@ function App() {
   const [geoAsked,    setGeoAsked]    = React.useState(false);
   const [geoError,    setGeoError]    = React.useState(false);
   const [userCurrency, setUserCurrency] = React.useState(null);
+  const [showScrollTop, setShowScrollTop] = React.useState(false);
+  const handleScroll = React.useCallback((e) => {
+    setShowScrollTop(e.target.scrollTop > 150);
+  }, []);
 
   const onJumpToNow = () => {
     setFocusId(currentRaceId);
@@ -568,6 +581,7 @@ function App() {
       <div id="phone-scroll"
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
+        onScroll={handleScroll}
         style={{
           position:'absolute', inset: 0,
           overflowY: 'auto', overflowX: 'hidden',
@@ -577,7 +591,8 @@ function App() {
                 palette={palette} dataStatus={status}
                 onSettingsClick={() => setSettingsOpen(true)}
                 isOffCurrent={focusId !== currentRaceId}
-                onJumpToNow={onJumpToNow}/>
+                onJumpToNow={onJumpToNow}
+                onOpenStandings={() => setStandingsOpen(true)}/>
 
         <div style={{ paddingBottom: 100 }}>
           {tab === 'next'   && <NextView race={focusRace} tz={tz}
@@ -588,8 +603,7 @@ function App() {
                                           onPickRace={onPickRace}
                                           onOpenCinema={() => setCinema(true)}/>}
           {tab === 'season' && <SeasonView races={races} tz={tz} palette={palette}
-                                            currentId={focusId} onPickRace={onPickRace}
-                                            onOpenStandings={() => setStandingsOpen(true)}/>}
+                                            currentId={focusId} onPickRace={onPickRace}/>}
           {tab === 'globe'  && <GlobeView races={races} currentId={focusId} tz={tz}
                                            palette={palette} clock24={t.clock24}
                                            onPickRace={(id) => setFocusId(id)}
@@ -600,8 +614,34 @@ function App() {
         </div>
       </div>
 
+      {/* Scroll-to-top button — visible on Next and Season tabs after scrolling */}
+      {showScrollTop && tab !== 'globe' && (
+        <button
+          onClick={() => document.getElementById('phone-scroll')?.scrollTo({ top: 0, behavior: 'smooth' })}
+          style={{
+            position:'absolute', zIndex:31,
+            bottom:'calc(env(safe-area-inset-bottom, 0px) + 76px)', right:20,
+            appearance:'none', border:'none', cursor:'pointer',
+            width:38, height:38, borderRadius:'50%', padding:0,
+            display:'flex', alignItems:'center', justifyContent:'center',
+            background: palette === 'Night' ? 'rgba(30,26,22,0.82)' : 'rgba(255,255,255,0.82)',
+            backdropFilter:'blur(14px) saturate(1.5)', WebkitBackdropFilter:'blur(14px) saturate(1.5)',
+            border: palette === 'Night' ? '0.5px solid rgba(255,255,255,0.18)' : '0.5px solid rgba(255,255,255,0.8)',
+            boxShadow:'0 4px 16px rgba(0,0,0,0.18)',
+            color: window.textOn(palette),
+          }}
+        >
+          <svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+            <path d="M1 7l5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+      )}
+
       {/* Floating tab bar — sibling of scroll so it stays pinned */}
-      <TabBar tab={tab} onChange={setTab} palette={palette}/>
+      <TabBar tab={tab} onChange={(newTab) => {
+        setTab(newTab);
+        document.getElementById('phone-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+      }} palette={palette}/>
 
       {tzOpen && (
         <TZSheet value={tz} onChange={handleTzChange} onClose={() => setTzOpen(false)} palette={palette}/>
