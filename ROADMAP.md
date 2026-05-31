@@ -36,38 +36,20 @@ Deepen the data layer and add power-user features, all accessible without instal
 - [x] Standings placement — standings button added to the TopBar so it's one tap from any tab
 - [x] Scroll-to-top button — floating shortcut on Season and Next tabs to jump back to the top after scrolling deep into the content
 - [x] Results and standings data source — self-hosted backend (separate `apex-backend` repo) serves live race results and standings, commercial-friendly (facts re-keyed from Wikipedia)
-
----
-
-## Backend Data Migration — Move Dynamic Data Out of the Frontend ✓
-
-The frontend is now a pure display layer. Schedule, circuit stats, costs, and exchange rates are all served by the backend. The items below are complete.
-
-### Race Calendar & Sessions ✓
-
-`races.js` deleted. The app fetches `GET /seasons/:year/races` at startup via `useAppData()` in `app.jsx`. `window.RACES` is gone; `races` is React state passed as props. Loading and error states handle the async startup. Service Worker caches API responses after first load so the schedule works offline.
-
-### Circuit Stats — Lap Records & Most Wins ✓
-
-`GET /seasons/:year/circuits` added to the backend. Frontend fetches it at startup alongside the schedule. `CinemaOverlay` merges backend dynamic fields (`lapRecord`, `mostWins`, etc.) with the static fields still in `circuit-stats.js` (`laps`, `lengthKm`, `corners`, `altitudeM`, `direction`, `nickname`, `firstGP`).
-
-### Race Weekend Costs ✓
-
-`race-costs.js` deleted. Costs (`ticketMin/Max`, `hotelMin/Max`) are included in the `/seasons/:year/circuits` response and consumed by `GlobeView` via the `circuitData` prop.
-
-### Exchange Rates ✓
-
-`USD_RATES` constant removed from `views.jsx`. `GET /rates` added to the backend (frankfurter.app for floating currencies, hardcoded pegs). Frontend fetches at startup; `fmtCurrency` receives the rates object as a parameter.
-
-### New Circuit Reminder — GitHub Action ✓
-
-`.github/workflows/new-circuit-check.yml` added. Runs every Monday, checks out both repos, compares `CALENDAR` IDs in `apex-backend/lib/grid.js` against keys in `tracks.js`, opens a GitHub issue if any are missing. Setup required: repo variable `APEX_BACKEND_REPO` and secret `BACKEND_PAT`. Frontend logs `console.warn` for any fetched race ID missing from `window.TRACKS`.
-
-### Season Year Constant — GitHub Action ✓
-
-`window.SEASON_YEAR = '2026'` in `config.js`. `.github/workflows/bump-season.yml` runs on Jan 1, opens a draft PR bumping the constant by 1, skips if a PR for that year is already open. PR body includes a pre-merge checklist. Merge manually once the backend is seeded.
-
-**Result:** new season requires merging one auto-generated PR, not hunting for hardcoded year strings.
+- [x] Live schedule — race calendar fetched from `GET /seasons/:year/races` at startup; `races.js` deleted, frontend is a pure display layer
+- [x] Dynamic circuit stats — lap records, most wins, and season winner fetched from `GET /seasons/:year/circuits`; static fields (laps, length, corners, etc.) remain in `circuit-stats.js`
+- [x] Live exchange rates — fetched from `GET /rates` at startup; hardcoded currency map removed; costs card always reflects current rates
+- [x] Race weekend costs — ticket and hotel estimates served by the backend alongside circuit stats; `race-costs.js` deleted
+- [x] Qualifying grid — top-10 shown in Next tab once the qualifying session has completed
+- [x] Sprint results — shown in Next tab on sprint weekends once the sprint session has completed
+- [x] Sprint qualifying grid — top-8 shown in Next tab on sprint weekends once the sprint qualifying session has completed
+- [x] New-circuit reminder — GitHub Action (`.github/workflows/new-circuit-check.yml`) opens an issue when the backend calendar includes a circuit ID not yet in `tracks.js`
+- [x] Season year automation — GitHub Action (`.github/workflows/bump-season.yml`) opens a draft PR on Jan 1 bumping `SEASON_YEAR`; merge manually once the backend is seeded
+- [x] Favourites detail view — tap any standings row to open a detail card (position, points, wins, team, nationality); heart button in TopBar jumps straight to the first starred driver
+- [x] Driver standings polish — nationality flag chip and team colour dot per driver entry
+- [x] Constructor standings polish — team colour dot per constructor entry
+- [x] Full race results — inline race card shows top-5 with a "See all N ›" button that opens a full bottom-sheet with all finishers and retirements
+- [x] Session result dialogs — completed race/qualifying/sprint/sprint-qualifying session rows are tappable; tap opens a bottom-sheet with the full results for that session
 
 ---
 
@@ -93,6 +75,7 @@ Features that create a reason to return and share, accessible via link on any pl
 - [ ] Race recaps — short auto-generated summary card after each race, shareable to Instagram / WhatsApp
 - [ ] Weather forecast for race weekend location — blocked pending weather API key
 - [ ] Live cost data — replace hardcoded static estimates with real-time pricing from a travel or ticketing API for tickets, hotels, and flights
+- [ ] Server-side favourites — persist starred drivers and constructors to a backend user account so preferences survive device changes; evaluate database requirements before committing to an approach
 
 ---
 

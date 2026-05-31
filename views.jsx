@@ -56,7 +56,7 @@ function useRaceResult(round, isPast) {
     if (!isPast) { setResults(null); return; }
     fetch(`${window.API_BASE}/seasons/${window.SEASON_YEAR}/races/${round}/results`)
       .then(r => r.json())
-      .then(data => setResults((data?.results ?? []).slice(0, 5)))
+      .then(data => setResults(data?.results ?? []))
       .catch(() => setResults([]));
   }, [round, isPast]);
   return results;
@@ -84,6 +84,55 @@ function useSprintResult(round, isSprintDone) {
       .catch(() => setSprint([]));
   }, [round, isSprintDone]);
   return sprint;
+}
+
+function useSprintQualifyingResult(round, isSqDone) {
+  const [sprintQual, setSprintQual] = React.useState(null);
+  React.useEffect(() => {
+    if (!isSqDone) { setSprintQual(null); return; }
+    fetch(`${window.API_BASE}/seasons/${window.SEASON_YEAR}/races/${round}/sprint-qualifying`)
+      .then(r => r.json())
+      .then(data => setSprintQual(data?.sprintQualifying ?? []))
+      .catch(() => setSprintQual([]));
+  }, [round, isSqDone]);
+  return sprintQual;
+}
+
+// ── Team colours + nationality flag helpers ───────────────────────────────
+const TEAM_COLORS = {
+  mercedes:     '#00D2BE',
+  red_bull:     '#3671C6',
+  ferrari:      '#E8002D',
+  mclaren:      '#FF8000',
+  alpine:       '#FF87BC',
+  aston_martin: '#229971',
+  williams:     '#005AFF',
+  rb:           '#6692FF',
+  haas:         '#B6BABD',
+  sauber:       '#52E252',
+  audi:         '#BB0000',
+  cadillac:     '#C5003E',
+};
+
+const NATIONALITY_ISO = {
+  'British': 'gb', 'Dutch': 'nl', 'Spanish': 'es', 'Australian': 'au',
+  'Finnish': 'fi', 'Mexican': 'mx', 'Monégasque': 'mc', 'Monegasque': 'mc',
+  'French': 'fr', 'Brazilian': 'br', 'Japanese': 'jp', 'Canadian': 'ca',
+  'American': 'us', 'Thai': 'th', 'Danish': 'dk', 'German': 'de',
+  'Italian': 'it', 'New Zealander': 'nz', 'Chinese': 'cn', 'Argentine': 'ar',
+  'Swedish': 'se', 'Austrian': 'at', 'Belgian': 'be', 'Swiss': 'ch',
+  'Russian': 'ru', 'Polish': 'pl', 'Portuguese': 'pt', 'Hungarian': 'hu',
+  'South African': 'za', 'Emirati': 'ae', 'Israeli': 'il',
+};
+
+function HeartIcon({ filled = false, size = 14 }) {
+  return (
+    <svg width={size} height={Math.round(size * 13 / 14)} viewBox="0 0 14 13" fill="none" aria-hidden="true">
+      <path d="M7 12C7 12 1 7.8 1 4.5C1 2.6 2.6 1 4.5 1C5.6 1 6.7 1.6 7 2.5C7.3 1.6 8.4 1 9.5 1C11.4 1 13 2.6 13 4.5C13 7.8 7 12 7 12Z"
+            fill={filled ? 'currentColor' : 'none'}
+            stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+    </svg>
+  );
 }
 
 const SESSION_ABBR = { fp1:'FP1', fp2:'FP2', fp3:'FP3', sq:'S.QUALI', spr:'SPRINT', qual:'QUALI', race:'RACE' };
@@ -157,9 +206,10 @@ function FlagChip({ race, height = 24, style = {} }) {
 }
 
 // ── A row in the sessions list ────────────────────────────────────────────
-function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
+function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext, isPast, onResultClick }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
+  const sub  = dark ? 'rgba(244,236,224,0.55)' : 'rgba(28,26,23,0.5)';
   const fmt = { weekday:'short', hour:'2-digit', minute:'2-digit', hour12: !clock24 };
   const local = window.U.fmt(s.t, tz, fmt);
   const track = window.U.fmt(s.t, s._trackTz, fmt);
@@ -167,17 +217,28 @@ function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
   const inNight = (sleepH >= 22 || sleepH < 6);
   const SLEEP_KEYS = ['sleepDaylight','sleepEvening','sleepPreDawn','sleepAfterMidnight','sleepMidnight'];
   const rating = window.U.sleepRating(sleepH);
-  return (
+  const canTap = isPast && !!onResultClick;
+
+  const rowContent = (
     <div style={{
       display:'grid', gridTemplateColumns:'70px 1fr auto', alignItems:'center',
       padding: '12px 0',
       borderTop: dark ? '0.5px solid rgba(255,255,255,0.08)' : '0.5px solid rgba(28,26,23,0.08)',
     }}>
-      <div style={{
-        fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.12em',
-        textTransform:'uppercase',
-        color: isNext ? (dark ? '#f5c46b' : '#a07330') : (dark ? 'rgba(244,236,224,0.55)' : 'rgba(28,26,23,0.5)'),
-      }}>{window.t('sess_'+s.k, lang)}</div>
+      <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+        <div style={{
+          fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.12em',
+          textTransform:'uppercase',
+          color: (isNext || canTap) ? (dark ? '#f5c46b' : '#a07330') : sub,
+        }}>{window.t('sess_'+s.k, lang)}</div>
+        {canTap && (
+          <span title={window.t('tapForResults', lang)} style={{ position:'relative', top:-1, marginLeft:-2, lineHeight:0 }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 3a2 2 0 0 1 2 2v5.5l1.5-1a2 2 0 0 1 2.8.5l.2.3a2 2 0 0 1 2.7.6l.1.2a2 2 0 0 1 2.7.9V17a6 6 0 0 1-6 6h-1a7 7 0 0 1-5.74-3L5 15.5a2 2 0 0 1 2.83-2.83L9 13.5V5a2 2 0 0 1 2-2z" stroke={dark ? '#f5c46b' : '#a07330'} strokeWidth="1.8" strokeLinejoin="round"/>
+            </svg>
+          </span>
+        )}
+      </div>
       <div style={{ display:'flex', flexDirection:'column', gap:2 }}>
         <div style={{
           fontFamily:'Geist, sans-serif', fontSize:15, fontWeight:500,
@@ -187,19 +248,16 @@ function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
           <div style={{
             fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.08em',
             color: dark ? 'rgba(244,236,224,0.5)' : 'rgba(28,26,23,0.45)',
-          }}>{track} <span style={{ opacity:0.6 }}>· local</span></div>
+          }}>{track} <span style={{ opacity:0.6 }}>· track</span></div>
         )}
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-        <span style={{
-          fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.08em',
-          color: dark ? 'rgba(244,236,224,0.55)' : 'rgba(28,26,23,0.5)',
-        }}>{window.t(SLEEP_KEYS[rating.score], lang)}</span>
-        {/* mini moon / sun glyph */}
+        <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.08em', color:sub }}>
+          {window.t(SLEEP_KEYS[rating.score], lang)}
+        </span>
         {inNight ? (
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M9.5 7.5a4 4 0 1 1-5-5 3.2 3.2 0 0 0 5 5z"
-                  fill={dark ? '#f5c46b' : '#a07330'}/>
+            <path d="M9.5 7.5a4 4 0 1 1-5-5 3.2 3.2 0 0 0 5 5z" fill={dark ? '#f5c46b' : '#a07330'}/>
           </svg>
         ) : (
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -215,10 +273,22 @@ function SessionRow({ s, tz, clock24, showTrackLocal, palette, isNext }) {
       </div>
     </div>
   );
+
+  if (canTap) {
+    return (
+      <button onClick={onResultClick} style={{
+        appearance:'none', border:'none', background:'transparent',
+        width:'100%', textAlign:'left', cursor:'pointer', padding:0, display:'block',
+      }}>
+        {rowContent}
+      </button>
+    );
+  }
+  return rowContent;
 }
 
 // ── NEXT VIEW ─────────────────────────────────────────────────────────────
-function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palette, onOpenCinema, onPickRace, allRaces }) {
+function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palette, onOpenCinema, onPickRace, allRaces, onOpenResult }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
@@ -230,10 +300,21 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
 
   const qualSession   = race.sessions.find(s => s.k === 'qual');
   const sprintSession = race.sessions.find(s => s.k === 'spr');
+  const sqSession     = race.sessions.find(s => s.k === 'sq');
   const qualPast   = qualSession   ? new Date(qualSession.t)   < now : false;
   const sprintPast = sprintSession ? new Date(sprintSession.t) < now : false;
-  const qualifying    = useQualifyingResult(race.round, qualPast);
-  const sprintResults = useSprintResult(race.round, sprintPast);
+  const sqPast     = sqSession     ? new Date(sqSession.t)     < now : false;
+  const qualifying           = useQualifyingResult(race.round, qualPast);
+  const sprintResults        = useSprintResult(race.round, sprintPast);
+  const sprintQualifyingGrid = useSprintQualifyingResult(race.round, sqPast);
+
+  // Map session keys → result data for tappable rows + "See all" button
+  const sessionResultMap = {
+    race: racePast && results        && results.length        > 0 ? { type: 'race',             data: results        } : null,
+    qual: qualPast && qualifying     && qualifying.length     > 0 ? { type: 'qualifying',        data: qualifying     } : null,
+    spr:  sprintPast && sprintResults && sprintResults.length > 0 ? { type: 'sprint',            data: sprintResults  } : null,
+    sq:   sqPast && sprintQualifyingGrid && sprintQualifyingGrid.length > 0 ? { type: 'sprintQualifying', data: sprintQualifyingGrid } : null,
+  };
 
   // attach trackTz to sessions for SessionRow
   const sessions = race.sessions.map(s => ({ ...s, _trackTz: race.tz }));
@@ -328,7 +409,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
             {race.circuit}
           </div>
           <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.08em', color: sub }}>
-            {window.U.fmt(race.sessions.at(-1).t, race.tz, { hour:'2-digit', minute:'2-digit', hour12:false })} local
+            {window.U.fmt(race.sessions.at(-1).t, race.tz, { hour:'2-digit', minute:'2-digit', hour12:false })} track
           </div>
         </div>
       </GlassCard>
@@ -351,13 +432,22 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         </GlassCard>
       )}
 
-      {/* Race result (past races only) */}
+      {/* Race result (past races only) — inline top-5, "See all" opens full sheet */}
       {racePast && results && results.length > 0 && (
         <GlassCard>
-          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:10 }}>
-            {window.t('raceResult', lang)}
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+            <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub }}>
+              {window.t('raceResult', lang)}
+            </div>
+            <button onClick={() => onOpenResult('race', results)} style={{
+              appearance:'none', border:'none', background:'transparent', cursor:'pointer',
+              fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.12em',
+              color: dark ? '#f5c46b' : '#a07330',
+            }}>
+              {window.t('seeAll', lang)} ›
+            </button>
           </div>
-          {results.map((r, i) => (
+          {results.slice(0, 5).map((r, i) => (
             <div key={r.driver.driverId} style={{
               display:'grid', gridTemplateColumns:'22px 44px 1fr auto', alignItems:'center', gap:8,
               padding:'9px 0',
@@ -397,13 +487,13 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         </GlassCard>
       )}
 
-      {/* Sprint result (sprint weekends only, after sprint session runs) */}
-      {sprintPast && sprintResults && sprintResults.length > 0 && (
+      {/* Sprint qualifying grid (sprint weekends only, after SQ session runs) */}
+      {sqPast && sprintQualifyingGrid && sprintQualifyingGrid.length > 0 && (
         <GlassCard>
           <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:10 }}>
-            {window.t('sprintResult', lang)}
+            {window.t('sprintQualifyingResult', lang)}
           </div>
-          {sprintResults.slice(0, 8).map((r, i) => (
+          {sprintQualifyingGrid.slice(0, 8).map((r, i) => (
             <div key={r.driver.driverId} style={{
               display:'grid', gridTemplateColumns:'22px 44px 1fr auto', alignItems:'center', gap:8,
               padding:'9px 0',
@@ -413,7 +503,7 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
               <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:12, fontWeight:500, color:text, letterSpacing:'0.06em' }}>{r.driver.code}</span>
               <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, color:sub }}>{r.constructor?.name}</span>
               <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right', whiteSpace:'nowrap' }}>
-                {r.time || r.status}
+                {r.sq3 || r.sq2 || r.sq1 || '—'}
               </span>
             </div>
           ))}
@@ -425,12 +515,17 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         <div style={{
           fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em',
           textTransform:'uppercase', color: sub, marginBottom: 4,
-        }}>Sessions · your local time</div>
-        {sessions.map((s, i) => (
-          <SessionRow key={s.k} s={s} tz={tz} clock24={clock24}
-                       showTrackLocal={showTrackLocal} palette={palette}
-                       isNext={i === nextIdx}/>
-        ))}
+        }}>Sessions · your time</div>
+        {sessions.map((s, i) => {
+          const srData = sessionResultMap[s.k];
+          return (
+            <SessionRow key={s.k} s={s} tz={tz} clock24={clock24}
+                         showTrackLocal={showTrackLocal} palette={palette}
+                         isNext={i === nextIdx}
+                         isPast={new Date(s.t) < now}
+                         onResultClick={srData ? () => onOpenResult(srData.type, srData.data) : null}/>
+          );
+        })}
       </GlassCard>
 
       {/* Cinema mode + Calendar + Share */}
@@ -817,7 +912,7 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
                       fontFamily:'JetBrains Mono, monospace', fontSize: 10, letterSpacing:'0.06em',
                       color: 'rgba(28,26,23,0.7)', marginTop: 14,
                     }}>{userTime}</div>
-                    <div style={{ display:'flex', gap: 3, marginTop: 8 }}>
+                    <div style={{ display:'flex', gap: 3, marginTop: 8, alignItems:'center' }}>
                       {score.detail.map((s, i) => {
                         const night = (s.hour >= 22 || s.hour < 6);
                         return (
@@ -827,6 +922,9 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
                           }}/>
                         );
                       })}
+                      {score.band === 'Friendly' && (
+                        <span style={{ marginLeft: 3, fontSize: 9, color: '#a07330', lineHeight: 1 }}>★</span>
+                      )}
                     </div>
                   </div>
                 </button>
@@ -850,6 +948,12 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
           <span style={{ width: 10, height: 4, borderRadius: 1, background: dark ? 'rgba(244,236,224,0.82)' : 'rgba(28,26,23,0.82)' }}/>
           {window.t('yourNight', lang)}
         </span>
+        {races.some(r => window.U.weekendScore(r, tz).band === 'Friendly') && (
+          <span style={{ display:'flex', alignItems:'center', gap: 6 }}>
+            <span style={{ fontSize: 10, color: accent, lineHeight: 1 }}>★</span>
+            {window.t('bestSleep', lang)}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -1429,7 +1533,9 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, 
   const lang = React.useContext(window.LangContext);
   const text = '#f4ece0';
   const sub = 'rgba(244,236,224,0.6)';
-  const nextS = window.U.nextSession(race, new Date());
+  const _nextS = window.U.nextSession(race, new Date());
+  const raceFinished = new Date(_nextS.t) <= new Date();
+  const nextS = raceFinished ? null : _nextS;
   const sessionISO = nextS ? nextS.t : race.sessions.at(-1).t;
 
   // Track time (live) at the circuit
@@ -1619,13 +1725,17 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, 
       {/* bottom: countdown + tracktime + sun */}
       <div style={{ marginTop:'auto', display:'flex', justifyContent:'space-between', alignItems:'flex-end', gap: 20 }}>
         <div style={{ flex: 1 }}>
-          {nextS && (
+          {nextS ? (
             <>
               <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub, marginBottom: 10 }}>
                 {window.t('sess_'+nextS.k, lang)} {window.t('sessIn', lang)}
               </div>
               <Countdown targetISO={nextS.t} palette="Night"/>
             </>
+          ) : (
+            <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color: sub }}>
+              {window.t('raceFinished', lang)}
+            </div>
           )}
         </div>
         <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap: 8 }}>
@@ -1643,25 +1753,26 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, 
 }
 
 // ── Standings sheet — driver & constructor standings with favourites ────────
-function StandingsSheet({ onClose, palette, lang }) {
+function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
   const dark   = palette === 'Night';
   const text   = window.textOn(palette);
   const sub    = window.subTextOn(palette);
   const accent = dark ? '#f5c46b' : '#a07330';
 
-  const [view,      setView]      = React.useState('drivers');
+  const [view,       setView]       = React.useState('drivers');
   const [driverData, setDriverData] = React.useState(null);
   const [constrData, setConstrData] = React.useState(null);
-  const [loading,   setLoading]   = React.useState(true);
-  const [fetchErr,  setFetchErr]  = React.useState(false);
+  const [loading,    setLoading]    = React.useState(true);
+  const [fetchErr,   setFetchErr]   = React.useState(false);
+  const [detailEntry, setDetailEntry] = React.useState(null);
 
   const [favD, setFavD] = React.useState(() => new Set(window.APEX.favDrivers));
   const [favC, setFavC] = React.useState(() => new Set(window.APEX.favConstructors));
 
   React.useEffect(() => {
     Promise.all([
-      fetch(`${window.API_BASE}/seasons/2026/standings/drivers`).then(r => r.json()),
-      fetch(`${window.API_BASE}/seasons/2026/standings/constructors`).then(r => r.json()),
+      fetch(`${window.API_BASE}/seasons/${window.SEASON_YEAR}/standings/drivers`).then(r => r.json()),
+      fetch(`${window.API_BASE}/seasons/${window.SEASON_YEAR}/standings/constructors`).then(r => r.json()),
     ]).then(([d, c]) => {
       setDriverData(d?.standings ?? []);
       setConstrData(c?.standings ?? []);
@@ -1676,27 +1787,229 @@ function StandingsSheet({ onClose, palette, lang }) {
     [...list].sort((a, b) => (isFav(a) ? 0 : 1) - (isFav(b) ? 0 : 1) || parseInt(a.position) - parseInt(b.position));
 
   const rowBase = (isFav) => ({
-    display:'flex', alignItems:'center', gap:10, padding:'11px 14px',
+    display:'flex', alignItems:'center', gap:10, padding:'11px 14px', cursor:'pointer',
     background: isFav ? (dark ? 'rgba(245,196,107,0.06)' : 'rgba(160,115,48,0.05)') : 'transparent',
   });
-
   const divLine = { height:'0.5px', background: dark ? 'rgba(255,255,255,0.07)' : 'rgba(28,26,23,0.07)' };
 
+  const backdropStyle = {
+    position:'absolute', inset:0, zIndex:100,
+    background:'rgba(0,0,0,0.2)', backdropFilter:'blur(2px)',
+    display:'flex', flexDirection:'column', justifyContent:'flex-end',
+    animation:'tzFadeIn 280ms ease',
+  };
+  const sheetStyle = {
+    background: dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)',
+    backdropFilter:'blur(32px) saturate(1.5)', WebkitBackdropFilter:'blur(32px) saturate(1.5)',
+    borderTopLeftRadius:28, borderTopRightRadius:28,
+    maxHeight:'88%', display:'flex', flexDirection:'column',
+    boxShadow:'0 -8px 40px rgba(0,0,0,0.22)',
+    animation:'tzSlideUp 380ms cubic-bezier(0.22,0.61,0.36,1)',
+  };
+
+  // ── Detail sub-view ──────────────────────────────────────────────────────
+  if (detailEntry) {
+    const { type, data } = detailEntry;
+    const isDriver = type === 'driver';
+    const driver   = isDriver ? data.driver : null;
+    const constr   = isDriver ? data.constructor : data.constructor;
+    const isFav    = isDriver ? favD.has(driver.code) : favC.has(constr.constructorId);
+    const teamColor = constr?.constructorId ? TEAM_COLORS[constr.constructorId] : null;
+    const flagCode  = driver?.nationality?.toLowerCase() || null;
+
+    return (
+      <div onClick={onClose} style={backdropStyle}>
+        <div onClick={e => e.stopPropagation()} style={sheetStyle}>
+          <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
+          <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0 }}>
+            <button onClick={() => setDetailEntry(null)} style={{
+              appearance:'none', border:'none', background:'transparent', cursor:'pointer',
+              display:'flex', alignItems:'center', gap:7,
+              fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.12em', textTransform:'uppercase', color:sub,
+            }}>
+              <svg width="7" height="11" viewBox="0 0 7 11" fill="none">
+                <path d="M6 1L1 5.5 6 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              {mode === 'picks' ? window.t('myFavs', lang) : window.t('standings', lang)}
+            </button>
+            <button onClick={onClose} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>
+              {window.t('done', lang)}
+            </button>
+          </div>
+
+          <div style={{ overflowY:'auto', padding:'22px 20px 44px', flex:1 }}>
+            {/* Identity row */}
+            <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:14, flex:1 }}>
+                {isDriver && flagCode && (
+                  <img src={`https://flagcdn.com/${flagCode}.svg`} width={38} height={25}
+                       style={{ borderRadius:3, objectFit:'cover', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.2)' }}/>
+                )}
+                {!isDriver && teamColor && (
+                  <span style={{ width:18, height:18, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>
+                )}
+                <div>
+                  <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize: isDriver ? 44 : 30, lineHeight:1, letterSpacing:'-0.02em', color:text }}>
+                    {isDriver ? driver.code : constr.name}
+                  </div>
+                  {isDriver && (
+                    <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, color:sub, marginTop:4 }}>
+                      {driver.givenName} {driver.familyName}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <button onClick={() => isDriver ? toggleD(driver.code) : toggleC(constr.constructorId)} style={{
+                appearance:'none', border:'none', background:'transparent', cursor:'pointer',
+                color: isFav ? accent : sub, padding:'4px', flexShrink:0,
+              }}>
+                <HeartIcon filled={isFav} size={22}/>
+              </button>
+            </div>
+
+            {/* Team line (drivers only) */}
+            {isDriver && (
+              <div style={{ display:'flex', alignItems:'center', gap:8, marginTop:14 }}>
+                {teamColor && <span style={{ width:9, height:9, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
+                <span style={{ fontFamily:'Geist, sans-serif', fontSize:14, color:text }}>{constr?.name}</span>
+                {driver.nationality && (
+                  <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub }}>· {driver.nationality}</span>
+                )}
+              </div>
+            )}
+
+            {/* Stats grid */}
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:10, marginTop:26 }}>
+              {[
+                { label: '#',                         value: data.position },
+                { label: window.t('pts', lang),       value: data.points   },
+                { label: window.t('wins', lang),      value: data.wins     },
+              ].map(({ label, value }) => (
+                <div key={label} style={{ borderRadius:12, background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(28,26,23,0.05)', padding:'14px' }}>
+                  <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:8 }}>{label}</div>
+                  <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:900, fontStyle:'italic', fontSize:34, lineHeight:1, color:text }}>{value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Picks view ───────────────────────────────────────────────────────────
+  if (mode === 'picks') {
+    const favDriversList = (driverData || []).filter(d => favD.has(d.driver.code));
+    const favConstrList  = (constrData || []).filter(c => favC.has(c.constructor.constructorId));
+    const hasAny = favDriversList.length > 0 || favConstrList.length > 0;
+    const PickSection = ({ label }) => (
+      <div style={{ padding:'12px 14px 4px', fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:accent }}>
+        {label}
+      </div>
+    );
+    return (
+      <div onClick={onClose} style={backdropStyle}>
+        <div onClick={e => e.stopPropagation()} style={sheetStyle}>
+          <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
+          <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'baseline', flexShrink:0 }}>
+            <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:30, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
+              {window.t('myFavs', lang)}
+            </div>
+            <button onClick={onClose} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>
+              {window.t('done', lang)}
+            </button>
+          </div>
+          <div style={{ overflowY:'auto', padding:'6px 0 32px', flex:1 }}>
+            {loading && (
+              <div style={{ padding:'28px 20px', fontFamily:'Geist, sans-serif', fontSize:13, color:sub, textAlign:'center' }}>Loading…</div>
+            )}
+            {!loading && !hasAny && (
+              <div style={{ padding:'48px 28px', textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:14 }}>
+                <span style={{ color:sub, opacity:0.5 }}><HeartIcon filled={false} size={34}/></span>
+                <div style={{ fontFamily:'Geist, sans-serif', fontSize:13.5, color:sub, lineHeight:1.6 }}>
+                  {window.t('noFavs', lang)}
+                </div>
+              </div>
+            )}
+            {!loading && favDriversList.length > 0 && (
+              <>
+                <PickSection label={window.t('driverStandings', lang)}/>
+                <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.03)', margin:'0 20px' }}>
+                  {favDriversList.map((d, i) => {
+                    const flagCode  = d.driver.nationality ? d.driver.nationality.toLowerCase() : null;
+                    const teamColor = d.constructor?.constructorId ? TEAM_COLORS[d.constructor.constructorId] : null;
+                    return (
+                      <div key={d.driver.driverId} onClick={() => setDetailEntry({ type:'driver', data:d })}
+                           style={{ ...rowBase(true), borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
+                        <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{d.position}</span>
+                        <div style={{ flex:1, minWidth:0 }}>
+                          <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                            {flagCode && (
+                              <div style={{ width:18, height:18, borderRadius:'50%', overflow:'hidden', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.15)' }}>
+                                <img src={`https://flagcdn.com/${flagCode}.svg`} width={27} height={18} style={{ display:'block', objectFit:'cover', marginLeft:-4 }}/>
+                              </div>
+                            )}
+                            <span style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{d.driver.code}</span>
+                            <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, fontWeight:400, opacity:0.55, color:text }}>{d.driver.givenName} {d.driver.familyName}</span>
+                          </div>
+                          <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:2 }}>
+                            {teamColor && <span style={{ width:7, height:7, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
+                            <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub }}>{d.constructor?.name}</span>
+                          </div>
+                        </div>
+                        <div style={{ textAlign:'right', flexShrink:0 }}>
+                          <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{d.points}</div>
+                          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
+                        </div>
+                        <button onClick={(e) => { e.stopPropagation(); toggleD(d.driver.code); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color:accent, flexShrink:0 }}>
+                          <HeartIcon filled={true} size={15}/>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            {!loading && favConstrList.length > 0 && (
+              <>
+                <PickSection label={window.t('constructorStandings', lang)}/>
+                <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.03)', margin:'0 20px' }}>
+                  {favConstrList.map((c, i) => {
+                    const teamColor = c.constructor?.constructorId ? TEAM_COLORS[c.constructor.constructorId] : null;
+                    return (
+                      <div key={c.constructor.constructorId} onClick={() => setDetailEntry({ type:'constructor', data:c })}
+                           style={{ ...rowBase(true), borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
+                        <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{c.position}</span>
+                        <div style={{ flex:1, minWidth:0 }}>
+                          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                            {teamColor && <span style={{ width:8, height:8, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
+                            <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.constructor.name}</div>
+                          </div>
+                          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{c.wins} {window.t('wins', lang)}</div>
+                        </div>
+                        <div style={{ textAlign:'right', flexShrink:0 }}>
+                          <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{c.points}</div>
+                          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
+                        </div>
+                        <button onClick={(e) => { e.stopPropagation(); toggleC(c.constructor.constructorId); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color:accent, flexShrink:0 }}>
+                          <HeartIcon filled={true} size={15}/>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── List view ────────────────────────────────────────────────────────────
   return (
-    <div onClick={onClose} style={{
-      position:'absolute', inset:0, zIndex:100,
-      background:'rgba(0,0,0,0.2)', backdropFilter:'blur(2px)',
-      display:'flex', flexDirection:'column', justifyContent:'flex-end',
-      animation:'tzFadeIn 280ms ease',
-    }}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)',
-        backdropFilter:'blur(32px) saturate(1.5)', WebkitBackdropFilter:'blur(32px) saturate(1.5)',
-        borderTopLeftRadius:28, borderTopRightRadius:28,
-        maxHeight:'88%', display:'flex', flexDirection:'column',
-        boxShadow:'0 -8px 40px rgba(0,0,0,0.22)',
-        animation:'tzSlideUp 380ms cubic-bezier(0.22,0.61,0.36,1)',
-      }}>
+    <div onClick={onClose} style={backdropStyle}>
+      <div onClick={e => e.stopPropagation()} style={sheetStyle}>
         <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
         <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'baseline', flexShrink:0 }}>
           <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:30, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
@@ -1739,25 +2052,37 @@ function StandingsSheet({ onClose, palette, lang }) {
                 <div style={{ padding:'6px 14px 2px', fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:accent }}>{window.t('myFavs', lang)}</div>
               )}
               {withFavsFirst(driverData, d => favD.has(d.driver.code)).map((d, i, arr) => {
-                const isFav = favD.has(d.driver.code);
-                const prevFav = i > 0 && favD.has(arr[i-1].driver.code);
+                const isFav    = favD.has(d.driver.code);
+                const prevFav  = i > 0 && favD.has(arr[i-1].driver.code);
+                const flagCode = d.driver.nationality ? d.driver.nationality.toLowerCase() : null;
+                const teamColor = d.constructor?.constructorId ? TEAM_COLORS[d.constructor.constructorId] : null;
                 return (
                   <React.Fragment key={d.driver.driverId}>
                     {!isFav && prevFav && <div style={divLine}/>}
-                    <div style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
+                    <div onClick={() => setDetailEntry({ type: 'driver', data: d })}
+                         style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
                       <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{d.position}</span>
-                      <div style={{ flex:1 }}>
-                        <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>
-                          {d.driver.code} <span style={{ opacity:0.55, fontWeight:400, fontSize:12 }}>{d.driver.givenName} {d.driver.familyName}</span>
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                          {flagCode && (
+                            <div style={{ width:18, height:18, borderRadius:'50%', overflow:'hidden', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.15)' }}>
+                              <img src={`https://flagcdn.com/${flagCode}.svg`} width={27} height={18} style={{ display:'block', objectFit:'cover', marginLeft:-4 }}/>
+                            </div>
+                          )}
+                          <span style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{d.driver.code}</span>
+                          <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, fontWeight:400, opacity:0.55, color:text }}>{d.driver.givenName} {d.driver.familyName}</span>
                         </div>
-                        <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{d.constructor?.name}</div>
+                        <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:2 }}>
+                          {teamColor && <span style={{ width:7, height:7, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
+                          <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub }}>{d.constructor?.name}</span>
+                        </div>
                       </div>
                       <div style={{ textAlign:'right', flexShrink:0 }}>
                         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{d.points}</div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                       </div>
-                      <button onClick={() => toggleD(d.driver.code)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
-                        {isFav ? '★' : '☆'}
+                      <button onClick={(e) => { e.stopPropagation(); toggleD(d.driver.code); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, flexShrink:0 }}>
+                        <HeartIcon filled={isFav} size={15}/>
                       </button>
                     </div>
                   </React.Fragment>
@@ -1772,23 +2097,28 @@ function StandingsSheet({ onClose, palette, lang }) {
                 <div style={{ padding:'6px 14px 2px', fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:accent }}>{window.t('myFavs', lang)}</div>
               )}
               {withFavsFirst(constrData, c => favC.has(c.constructor.constructorId)).map((c, i, arr) => {
-                const isFav = favC.has(c.constructor.constructorId);
-                const prevFav = i > 0 && favC.has(arr[i-1].constructor.constructorId);
+                const isFav     = favC.has(c.constructor.constructorId);
+                const prevFav   = i > 0 && favC.has(arr[i-1].constructor.constructorId);
+                const teamColor = c.constructor?.constructorId ? TEAM_COLORS[c.constructor.constructorId] : null;
                 return (
                   <React.Fragment key={c.constructor.constructorId}>
                     {!isFav && prevFav && <div style={divLine}/>}
-                    <div style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
+                    <div onClick={() => setDetailEntry({ type: 'constructor', data: c })}
+                         style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
                       <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{c.position}</span>
-                      <div style={{ flex:1 }}>
-                        <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.constructor.name}</div>
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                          {teamColor && <span style={{ width:8, height:8, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
+                          <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.constructor.name}</div>
+                        </div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{c.wins} {window.t('wins', lang)}</div>
                       </div>
                       <div style={{ textAlign:'right', flexShrink:0 }}>
                         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{c.points}</div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                       </div>
-                      <button onClick={() => toggleC(c.constructor.constructorId)} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, fontSize:18, lineHeight:1, flexShrink:0 }}>
-                        {isFav ? '★' : '☆'}
+                      <button onClick={(e) => { e.stopPropagation(); toggleC(c.constructor.constructorId); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, flexShrink:0 }}>
+                        <HeartIcon filled={isFav} size={15}/>
                       </button>
                     </div>
                   </React.Fragment>

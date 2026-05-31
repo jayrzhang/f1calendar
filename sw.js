@@ -1,4 +1,4 @@
-const CACHE = 'apex-v10';
+const CACHE = 'apex-v13';
 const SHELL = [
   '/',
   '/index.html',

@@ -16,13 +16,13 @@ Current stage: Phase 2 feature-complete (browser app). Live results and standing
 - **External APIs**:
   - Apex backend (self-hosted, separate `apex-backend` repo) — base URL (ending in `/apex/v1`) resolved in `config.js`; season controlled by `window.SEASON_YEAR`:
     - `GET /seasons/:year/races` — full schedule with session timestamps, sprint flags, lat/lng, timezone
-    - `GET /seasons/:year/races/:round/results` — top-5 finishers for completed races
+    - `GET /seasons/:year/races/:round/results` — full 22-driver race classification; `position` is `"1"`–`"N"` for finishers or `"RET"`/`"DNS"`/`"DSQ"`/`"NC"` for non-classified; guard with `const isFinisher = /^\d+$/.test(r.position)`
     - `GET /seasons/:year/circuits` — dynamic circuit stats (lap records, most wins) + cost estimates in USD
-    - `GET /seasons/:year/standings/drivers` — driver championship standings
+    - `GET /seasons/:year/standings/drivers` — driver championship standings; `driver.nationality` is a 2-letter ISO country code (e.g. `"IT"`) — use `.toLowerCase()` for flagcdn.com URLs
     - `GET /seasons/:year/standings/constructors` — constructor championship standings
     - `GET /rates` — USD exchange rates (floating currencies via frankfurter.app, pegged currencies hardcoded)
   - BigDataCloud: reverse geocoding from lat/lng to country code — no API key required
-- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v10`)
+- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v12`)
 - No TypeScript, no test runner, no linter
 
 ---
@@ -44,8 +44,8 @@ gates.js          → window.APEX (feature gates + favourites)
 
 ios-frame.jsx     → IOSDevice, IOSStatusBar, etc. (not currently rendered — kept for future use)
 tweaks-panel.jsx  → useTweaks hook + TweaksPanel dev overlay
-components.jsx    → GlassCard, BandGlyph, SleepBar, SunGlobe, TrackSilhouette, StandingsSheet
-views.jsx         → NextView, SeasonView, GlobeView, CinemaOverlay
+components.jsx    → GlassCard, BandGlyph, SleepBar, SunGlobe, TrackSilhouette
+views.jsx         → NextView, SeasonView, GlobeView, CinemaOverlay, StandingsSheet, HeartIcon
 app.jsx           → App, TZSheet, SettingsSheet, TopBar, TabBar — renders ReactDOM root
 ```
 
@@ -66,7 +66,8 @@ State lives in `App` (app.jsx) when it must survive tab switches, since tab view
 - `tab`, `focusId`, `lang`, `tz`, `t` (tweaks) — core app state
 - `races`, `circuitData`, `rates` — fetched at startup by `useAppData()`; passed as props to views
 - `userPos`, `geoAsked`, `geoError`, `userCurrency` — lifted from GlobeView so location persists across tab changes
-- `standingsOpen` — controls the StandingsSheet overlay
+- `standingsOpen`, `standingsMode` — control the StandingsSheet overlay; `standingsMode` is `'standings'` (full list) or `'picks'` (filtered favourites)
+- `resultSheet` — `{ type, data }` for the full-session results dialog, rendered at App level to avoid overflow clipping
 - `showScrollTop` — drives the floating scroll-to-top button; set via `onScroll` on `#phone-scroll`
 
 ---
@@ -109,9 +110,9 @@ State lives in `App` (app.jsx) when it must survive tab switches, since tab view
 - Globe tab with TopoJSON map, flight distance from user location, and estimated race weekend costs
 - Costs card with Budget / Mid-range / Premium value label (colour-coded, based on minimum ticket price)
 - Season tab with auto-scroll to current race
-- Race results (top-5) shown for completed races
-- Driver and constructor standings — accessible via podium icon in the TopBar from any tab
-- Favourite drivers/teams — starred entries float to top, persist to localStorage
+- Race results — inline top-5 card in Next tab with "See all ›" button; full 22-driver sheet (ResultSheet) accessible via button or by tapping past session rows (race, qual, sprint, sprint-qualifying). Sprint result is dialog-only (no inline card).
+- Driver and constructor standings — accessible via standings button in the TopBar from any tab
+- Favourite drivers/teams — heart icon toggle in standings rows; favourites float to the top; "My Picks" sheet (heart button in TopBar) shows only starred drivers and constructors, each tappable to a detail view
 - Calendar export (.ics) for any race
 - Scroll-to-top floating button on Next and Season tabs (appears after scrolling 150px)
 - Settings: theme (Night/Daytime/Dusk), language (EN/ZH), timezone, 24h clock, layout density, sleep impact toggle
@@ -143,7 +144,7 @@ The Service Worker only registers on non-localhost hostnames, so SW/offline beha
 
 Deployment: push to `main` — auto-deploys via Vercel/Netlify.
 
-When adding or significantly changing files, bump the cache version in `sw.js` (`const CACHE = 'apex-vN'`, currently `apex-v10`) and add new files to the `SHELL` array.
+When adding or significantly changing files, bump the cache version in `sw.js` (`const CACHE = 'apex-vN'`, currently `apex-v13`) and add new files to the `SHELL` array.
 
 ---
 

@@ -458,28 +458,6 @@ function SleepBar({ race, tz, palette = 'Daytime', allRaces, onPickRace }) {
         <span style={{ color: text }}>{window.t('sessionsInside', lang)(insideNight, sessions.length)}</span>
       </div>
 
-      {/* easiest race suggestion */}
-      {easiest && onPickRace && (
-        <button onClick={() => onPickRace(easiest.race.id)} style={{
-          appearance:'none', border:'none', cursor:'pointer', textAlign:'left',
-          background: dark ? 'rgba(245,196,107,0.10)' : 'rgba(160,115,48,0.08)',
-          padding: '10px 12px', borderRadius: 12,
-          display:'flex', justifyContent:'space-between', alignItems:'center', gap: 8,
-        }}>
-          <span style={{
-            fontFamily:'JetBrains Mono, monospace', fontSize: 9.5, letterSpacing:'0.16em',
-            textTransform:'uppercase', color: sub,
-          }}>{window.t('easiestWeekend', lang)}</span>
-          <span style={{ display:'flex', alignItems:'center', gap: 6, color: text }}>
-            <span style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight: 700, fontSize: 15 }}>
-              {easiest.race.country}
-            </span>
-            <svg width="12" height="10" viewBox="0 0 12 10">
-              <path d="M1 5h9m0 0L7 1.5m3 3.5L7 8.5" stroke={text} strokeWidth="1.3" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </span>
-        </button>
-      )}
     </div>
   );
 }

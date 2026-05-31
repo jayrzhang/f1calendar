@@ -296,7 +296,84 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
   );
 }
 
-function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurrent, onJumpToNow, onOpenStandings }) {
+// ── Full-session results sheet ────────────────────────────────────────────
+function ResultSheet({ type, data, palette, onClose }) {
+  const lang = React.useContext(window.LangContext);
+  const dark = palette === 'Night';
+  const text = window.textOn(palette);
+  const sub  = window.subTextOn(palette);
+
+  const TITLES = {
+    race:             'raceResult',
+    qualifying:       'qualifyingResult',
+    sprint:           'sprintResult',
+    sprintQualifying: 'sprintQualifyingResult',
+  };
+
+  const renderTime = (r) => {
+    if (type === 'qualifying')       return r.q3  || r.q2  || r.q1  || '—';
+    if (type === 'sprintQualifying') return r.sq3 || r.sq2 || r.sq1 || '—';
+    return r.time || r.status || '—';
+  };
+
+  return (
+    <div onClick={onClose} style={{
+      position:'absolute', inset:0, zIndex:120,
+      background:'rgba(0,0,0,0.2)', backdropFilter:'blur(2px)',
+      display:'flex', flexDirection:'column', justifyContent:'flex-end',
+      animation:'tzFadeIn 280ms ease',
+    }}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)',
+        backdropFilter:'blur(32px) saturate(1.5)', WebkitBackdropFilter:'blur(32px) saturate(1.5)',
+        borderTopLeftRadius:28, borderTopRightRadius:28,
+        maxHeight:'85%', display:'flex', flexDirection:'column',
+        boxShadow:'0 -8px 40px rgba(0,0,0,0.22)',
+        animation:'tzSlideUp 380ms cubic-bezier(0.22,0.61,0.36,1)',
+      }}>
+        <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
+        <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'baseline', flexShrink:0 }}>
+          <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:26, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
+            {window.t(TITLES[type], lang)}
+          </div>
+          <button onClick={onClose} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>
+            {window.t('done', lang)}
+          </button>
+        </div>
+        <div style={{ overflowY:'auto', padding:'10px 0 36px', flex:1 }}>
+          <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.03)', margin:'6px 20px 0' }}>
+            {data.map((r, i) => {
+              const isFinisher = /^\d+$/.test(r.position);
+              return (
+                <div key={r.driver?.driverId || i} style={{
+                  display:'grid', gridTemplateColumns:'28px 44px 1fr auto', alignItems:'center', gap:8,
+                  padding:'10px 14px',
+                  borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)'),
+                  opacity: isFinisher ? 1 : 0.52,
+                }}>
+                  <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, textAlign:'right', color: isFinisher ? sub : (dark ? '#e07070' : '#c04040') }}>
+                    {r.position}
+                  </span>
+                  <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:12, fontWeight:500, color:text, letterSpacing:'0.06em' }}>
+                    {r.driver?.code || '—'}
+                  </span>
+                  <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, color:sub, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                    {r.constructor?.name || '—'}
+                  </span>
+                  <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, textAlign:'right', whiteSpace:'nowrap' }}>
+                    {renderTime(r)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurrent, onJumpToNow, onOpenStandings, onOpenMyPick }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
@@ -363,6 +440,13 @@ function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurr
             <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.14em', textTransform:'uppercase' }}>{window.t('nowBtn', lang)}</span>
           </button>
         )}
+
+        {/* My picks (heart) button */}
+        <button onClick={onOpenMyPick} style={{ ...glassBtn, padding:'9px 11px' }} title={window.t('myFavs', lang)}>
+          <svg width="14" height="13" viewBox="0 0 14 13" fill="none">
+            <path d="M7 12C7 12 1 7.8 1 4.5C1 2.6 2.6 1 4.5 1C5.6 1 6.7 1.6 7 2.5C7.3 1.6 8.4 1 9.5 1C11.4 1 13 2.6 13 4.5C13 7.8 7 12 7 12Z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round"/>
+          </svg>
+        </button>
 
         {/* Standings button */}
         <button onClick={onOpenStandings} style={{ ...glassBtn, padding:'9px 11px' }} title="Standings">
@@ -451,9 +535,11 @@ function App() {
     setTz(newTz);
     try { localStorage.setItem('apex_tz', newTz); } catch {}
   };
-  const [tzOpen,        setTzOpen]        = React.useState(false);
-  const [settingsOpen,  setSettingsOpen]  = React.useState(false);
-  const [standingsOpen, setStandingsOpen] = React.useState(false);
+  const [tzOpen,              setTzOpen]              = React.useState(false);
+  const [settingsOpen,        setSettingsOpen]        = React.useState(false);
+  const [standingsOpen,       setStandingsOpen]       = React.useState(false);
+  const [standingsMode,       setStandingsMode]       = React.useState('standings');
+  const [resultSheet,         setResultSheet]         = React.useState(null);
 
   const { races, circuitData, rates, loading, error } = useAppData();
 
@@ -575,7 +661,8 @@ function App() {
                 onSettingsClick={() => setSettingsOpen(true)}
                 isOffCurrent={focusId !== currentRaceId}
                 onJumpToNow={onJumpToNow}
-                onOpenStandings={() => setStandingsOpen(true)}/>
+                onOpenStandings={() => { setStandingsMode('standings'); setStandingsOpen(true); }}
+                onOpenMyPick={() => { setStandingsMode('picks'); setStandingsOpen(true); }}/>
 
         <div style={{ paddingBottom: 100 }}>
           {tab === 'next'   && <NextView race={focusRace} tz={tz}
@@ -584,7 +671,8 @@ function App() {
                                           palette={palette}
                                           allRaces={races}
                                           onPickRace={onPickRace}
-                                          onOpenCinema={() => setCinema(true)}/>}
+                                          onOpenCinema={() => setCinema(true)}
+                                          onOpenResult={(type, data) => setResultSheet({ type, data })}/>}
           {tab === 'season' && <SeasonView races={races} tz={tz} palette={palette}
                                             currentId={focusId} onPickRace={onPickRace}/>}
           {tab === 'globe'  && <GlobeView races={races} currentId={focusId} tz={tz}
@@ -647,7 +735,14 @@ function App() {
       )}
 
       {standingsOpen && (
-        <StandingsSheet onClose={() => setStandingsOpen(false)} palette={palette} lang={lang}/>
+        <StandingsSheet onClose={() => { setStandingsOpen(false); setStandingsMode('standings'); }}
+                        palette={palette} lang={lang}
+                        mode={standingsMode}/>
+      )}
+
+      {resultSheet && (
+        <ResultSheet type={resultSheet.type} data={resultSheet.data}
+                     palette={palette} onClose={() => setResultSheet(null)}/>
       )}
     </div>
     </window.LangContext.Provider>
