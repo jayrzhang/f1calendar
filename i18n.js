@@ -50,6 +50,7 @@ window.I18N = {
     statLaps: 'Laps', statLength: 'Length', statCorners: 'Corners',
     statFirstGP: 'First GP', statAltitude: 'Altitude', statDirection: 'Direction',
     statLapRecord: 'Lap Record', statMostWins: 'Most Wins at Circuit',
+    statSeasonWinner: 'Season winner',
     inauguralRace: 'Inaugural race in 2026',
     dirClockwise: 'Clockwise', dirAnti: 'Anti-clockwise',
     // Share
@@ -66,6 +67,8 @@ window.I18N = {
     myFavs: 'My picks',
     // Results
     raceResult: 'Race result',
+    qualifyingResult: 'Qualifying',
+    sprintResult: 'Sprint result',
     // Globe costs
     estCosts: 'Est. costs',
     ticket3day: '3-day ticket',
@@ -124,6 +127,7 @@ window.I18N = {
     statLaps: '圈数', statLength: '赛道长度', statCorners: '弯角数',
     statFirstGP: '首届GP', statAltitude: '海拔', statDirection: '行驶方向',
     statLapRecord: '最快圈速', statMostWins: '最多胜场',
+    statSeasonWinner: '本赛季冠军',
     inauguralRace: '2026年首届比赛',
     dirClockwise: '顺时针', dirAnti: '逆时针',
     // Share
@@ -140,6 +144,8 @@ window.I18N = {
     myFavs: '我的收藏',
     // Results
     raceResult: '比赛结果',
+    qualifyingResult: '排位赛结果',
+    sprintResult: '冲刺赛结果',
     // Globe costs
     estCosts: '预计费用',
     ticket3day: '3日票价',

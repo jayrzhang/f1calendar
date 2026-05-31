@@ -12,21 +12,14 @@ const COUNTRY_CURRENCY = (() => {
   _EUR.forEach(cc => { m[cc] = 'EUR'; });
   return m;
 })();
-const USD_RATES = {
-  USD:1, EUR:0.92, GBP:0.79, JPY:149, CNY:7.25, AUD:1.52, CAD:1.36,
-  BRL:4.95, MXN:17.2, SGD:1.34, AED:3.67, SAR:3.75, QAR:3.64, BHD:0.38,
-  AZN:1.70, HUF:354, CHF:0.90, KRW:1320, INR:83, THB:35, MYR:4.65,
-  HKD:7.83, NZD:1.63, ZAR:18.5, NOK:10.5, SEK:10.4, DKK:6.87, PLN:3.97, TRY:29.5,
-};
 function getCostLabel(costs) {
-  // Classify by minimum ticket price — represents the cheapest realistic entry point.
   if (costs.ticketMin < 200) return 'budget';
   if (costs.ticketMin < 350) return 'midRange';
   return 'premium';
 }
 
-function fmtCurrency(usdAmount, currency) {
-  const rate = USD_RATES[currency] || 1;
+function fmtCurrency(usdAmount, currency, rates) {
+  const rate = (rates && rates[currency]) || 1;
   try {
     return new Intl.NumberFormat(navigator.language, { style:'currency', currency, maximumFractionDigits:0 }).format(Math.round(usdAmount * rate));
   } catch {
@@ -56,17 +49,41 @@ function exportCalendar(race) {
   URL.revokeObjectURL(url);
 }
 
-// ── Race result hook — fetches top-5 finishers for a completed race ────────
+// ── Race/qualifying/sprint result hooks ───────────────────────────────────
 function useRaceResult(round, isPast) {
   const [results, setResults] = React.useState(null);
   React.useEffect(() => {
     if (!isPast) { setResults(null); return; }
-    fetch(`${window.API_BASE}/seasons/2026/races/${round}/results`)
+    fetch(`${window.API_BASE}/seasons/${window.SEASON_YEAR}/races/${round}/results`)
       .then(r => r.json())
       .then(data => setResults((data?.results ?? []).slice(0, 5)))
       .catch(() => setResults([]));
   }, [round, isPast]);
   return results;
+}
+
+function useQualifyingResult(round, isQualDone) {
+  const [qualifying, setQualifying] = React.useState(null);
+  React.useEffect(() => {
+    if (!isQualDone) { setQualifying(null); return; }
+    fetch(`${window.API_BASE}/seasons/${window.SEASON_YEAR}/races/${round}/qualifying`)
+      .then(r => r.json())
+      .then(data => setQualifying(data?.qualifying ?? []))
+      .catch(() => setQualifying([]));
+  }, [round, isQualDone]);
+  return qualifying;
+}
+
+function useSprintResult(round, isSprintDone) {
+  const [sprint, setSprint] = React.useState(null);
+  React.useEffect(() => {
+    if (!isSprintDone) { setSprint(null); return; }
+    fetch(`${window.API_BASE}/seasons/${window.SEASON_YEAR}/races/${round}/sprint`)
+      .then(r => r.json())
+      .then(data => setSprint(data?.sprint ?? []))
+      .catch(() => setSprint([]));
+  }, [round, isSprintDone]);
+  return sprint;
 }
 
 const SESSION_ABBR = { fp1:'FP1', fp2:'FP2', fp3:'FP3', sq:'S.QUALI', spr:'SPRINT', qual:'QUALI', race:'RACE' };
@@ -211,6 +228,13 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
   const racePast = new Date(race.sessions.at(-1).t) < now;
   const results = useRaceResult(race.round, racePast);
 
+  const qualSession   = race.sessions.find(s => s.k === 'qual');
+  const sprintSession = race.sessions.find(s => s.k === 'spr');
+  const qualPast   = qualSession   ? new Date(qualSession.t)   < now : false;
+  const sprintPast = sprintSession ? new Date(sprintSession.t) < now : false;
+  const qualifying    = useQualifyingResult(race.round, qualPast);
+  const sprintResults = useSprintResult(race.round, sprintPast);
+
   // attach trackTz to sessions for SessionRow
   const sessions = race.sessions.map(s => ({ ...s, _trackTz: race.tz }));
   const ny = (s) => new Date(s.t) > now;
@@ -334,6 +358,52 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
             {window.t('raceResult', lang)}
           </div>
           {results.map((r, i) => (
+            <div key={r.driver.driverId} style={{
+              display:'grid', gridTemplateColumns:'22px 44px 1fr auto', alignItems:'center', gap:8,
+              padding:'9px 0',
+              borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.08)' : '0.5px solid rgba(28,26,23,0.08)'),
+            }}>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right' }}>{r.position}</span>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:12, fontWeight:500, color:text, letterSpacing:'0.06em' }}>{r.driver.code}</span>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, color:sub }}>{r.constructor?.name}</span>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right', whiteSpace:'nowrap' }}>
+                {r.time || r.status}
+              </span>
+            </div>
+          ))}
+        </GlassCard>
+      )}
+
+      {/* Qualifying grid (after qualifying session runs) */}
+      {qualPast && qualifying && qualifying.length > 0 && (
+        <GlassCard>
+          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:10 }}>
+            {window.t('qualifyingResult', lang)}
+          </div>
+          {qualifying.slice(0, 10).map((r, i) => (
+            <div key={r.driver.driverId} style={{
+              display:'grid', gridTemplateColumns:'22px 44px 1fr auto', alignItems:'center', gap:8,
+              padding:'9px 0',
+              borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.08)' : '0.5px solid rgba(28,26,23,0.08)'),
+            }}>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right' }}>{r.position}</span>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:12, fontWeight:500, color:text, letterSpacing:'0.06em' }}>{r.driver.code}</span>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, color:sub }}>{r.constructor?.name}</span>
+              <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, textAlign:'right', whiteSpace:'nowrap' }}>
+                {r.q3 || r.q2 || r.q1 || '—'}
+              </span>
+            </div>
+          ))}
+        </GlassCard>
+      )}
+
+      {/* Sprint result (sprint weekends only, after sprint session runs) */}
+      {sprintPast && sprintResults && sprintResults.length > 0 && (
+        <GlassCard>
+          <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:10 }}>
+            {window.t('sprintResult', lang)}
+          </div>
+          {sprintResults.slice(0, 8).map((r, i) => (
             <div key={r.driver.driverId} style={{
               display:'grid', gridTemplateColumns:'22px 44px 1fr auto', alignItems:'center', gap:8,
               padding:'9px 0',
@@ -831,7 +901,7 @@ function geoFeatureD(feature, W, H) {
   return '';
 }
 
-function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos, setUserPos, geoAsked, setGeoAsked, geoError, setGeoError, userCurrency, setUserCurrency }) {
+function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos, setUserPos, geoAsked, setGeoAsked, geoError, setGeoError, userCurrency, setUserCurrency, circuitData, rates }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
@@ -1188,10 +1258,10 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos
 
       {/* Estimated costs — only after location is shared, prices in local currency */}
       {userPos && (() => {
-        const costs = (window.RACE_COSTS || {})[race.id];
+        const costs = (circuitData || {})[race.id];
         if (!costs) return null;
         const currency = userCurrency || 'USD';
-        const fmtRange = (min, max) => `${fmtCurrency(min, currency)} – ${fmtCurrency(max, currency)}`;
+        const fmtRange = (min, max) => `${fmtCurrency(min, currency, rates)} – ${fmtCurrency(max, currency, rates)}`;
         const labelKey = getCostLabel(costs);
         const LABEL_COLOR = { budget: '#2f8a4a', midRange: '#c98412', premium: '#a8254f' };
         const LABEL_COLOR_DARK = { budget: '#7ee29c', midRange: '#ffc657', premium: '#ff5b8a' };
@@ -1355,7 +1425,7 @@ function CinemaTrack({ race, baseColor = '#f4ece0' }) {
     </svg>
   );
 }
-function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }) {
+function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, circuitData }) {
   const lang = React.useContext(window.LangContext);
   const text = '#f4ece0';
   const sub = 'rgba(244,236,224,0.6)';
@@ -1447,7 +1517,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
 
       {/* stats strip */}
       {(() => {
-        const st = (window.CIRCUIT_STATS || {})[race.id];
+        const st = { ...(window.CIRCUIT_STATS || {})[race.id], ...(circuitData || {})[race.id] };
         if (!st) return null;
         const hr = <div style={{ height:'0.5px', background:'rgba(244,236,224,0.15)', margin:'16px 0' }}/>;
         const monoSub = { fontFamily:'JetBrains Mono, monospace', fontSize:8, letterSpacing:'0.18em', textTransform:'uppercase', color: sub };
@@ -1472,6 +1542,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
         const IDirection = () => <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/><path d="M6 3.5v3l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>;
         const IStopwatch = () => <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="8.5" r="4.8" stroke="currentColor" strokeWidth="1.4"/><path d="M7 5.5v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 1h4M7 1v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
         const ITrophy    = () => <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4.5 2h5v4a2.5 2.5 0 0 1-5 0V2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/><path d="M4.5 3.5H3a1.2 1.2 0 0 0 0 2.4h1.5M9.5 3.5H11a1.2 1.2 0 0 0 0 2.4H9.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M7 9v2.5M5 11.5h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
+        const IFlag      = () => <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 1v12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/><path d="M2.5 2.5h9l-2 3 2 3h-9z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/></svg>;
 
         return (
           <div style={{ marginBottom:20 }}>
@@ -1527,6 +1598,20 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle }
             </div>
 
             {hr}
+
+            {/* Season winner (shown once the race at this circuit has been run) */}
+            {st.seasonWinner && (
+              <>
+                <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
+                  <span style={{ color:'#f5c46b', marginTop:16, flexShrink:0 }}><IFlag/></span>
+                  <div>
+                    <div style={{ ...monoSub, marginBottom:6 }}>{window.t('statSeasonWinner', lang)} · {window.SEASON_YEAR}</div>
+                    <div style={bigItalic}>{st.seasonWinner}</div>
+                  </div>
+                </div>
+                {hr}
+              </>
+            )}
           </div>
         );
       })()}
