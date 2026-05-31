@@ -1,41 +1,69 @@
-# Apex — F1 Race Weekend Calendar 2026
+# Apex — F1 Race Weekend Calendar
 
-A cinematic, mobile-first F1 race calendar for the 2026 season. Built with React 18, served as plain HTML with no build step.
+A cinematic, mobile-first PWA for the F1 season. Built with React 18, served as plain HTML with no build step. Requires the [apex-backend](https://github.com/yourusername/apex-backend) for live data.
 
 ## Features
 
-- **Season view** — full calendar of all 24 race weekends with session times
 - **Next race view** — countdown and session schedule for the upcoming grand prix
-- **Globe view** — interactive world map with great-circle flight paths, zoom/pan, and estimated flight time from your location
-- **Cinema mode** — full-screen immersive race card with track layout and session times
-- **Settings sheet** — theme switcher (Daytime / Dusk / Night), time format, and display options
-- **Timezone support** — view session times in track local time or your local timezone
+- **Season view** — full calendar of all race weekends with session times
+- **Globe view** — interactive world map with great-circle flight paths, flight time from your location, and estimated race weekend costs in local currency
+- **Cinema mode** — full-screen race card with track layout, circuit stats, and lap records
+- **Standings** — live driver and constructor championship standings with favourites
+- **Results** — top-5 finishers shown for completed races
+- **Settings** — theme (Night / Daytime / Dusk), language (EN / ZH), timezone, 24h clock, density
 
 ## Stack
 
-- React 18 (CDN, no build step)
-- Babel Standalone (JSX in-browser transform)
+- React 18 via CDN — no build step, no npm, no bundler
+- Babel Standalone for in-browser JSX transpilation
 - TopoJSON for the world map
 - Google Fonts: Geist, Titillium Web, JetBrains Mono, Instrument Serif
+- PWA: Service Worker + manifest for offline support and home screen install
+
+## Data sources
+
+All dynamic data comes from the [apex-backend](https://github.com/yourusername/apex-backend) at app startup:
+
+| Endpoint | Data |
+|----------|------|
+| `GET /seasons/:year/races` | Full schedule — session timestamps, sprint flags, circuit metadata |
+| `GET /seasons/:year/circuits` | Lap records, most wins, race weekend cost estimates |
+| `GET /seasons/:year/races/:round/results` | Top-5 finishers for completed races |
+| `GET /seasons/:year/standings/drivers` | Driver championship standings |
+| `GET /seasons/:year/standings/constructors` | Constructor championship standings |
+| `GET /rates` | USD exchange rates for cost conversion |
+
+Static files handle what never changes: SVG track silhouettes (`tracks.js`), immutable circuit facts like lap count and altitude (`circuit-stats.js`), and UI strings (`i18n.js`).
 
 ## Running locally
 
-Just open `index.html` in a browser — or serve the directory with any static file server:
+Set the backend URL in `config.js`, then serve the directory with any static file server:
 
 ```bash
 npx serve .
+# or
+python3 -m http.server 8000
 ```
 
-## Structure
+The Service Worker only registers on non-localhost hostnames. Offline support works on deployed URLs, not during local dev.
+
+## File structure
 
 | File | Description |
 |------|-------------|
 | `index.html` | Entry point, fonts, global styles |
-| `app.jsx` | Root app, tab routing, settings sheet |
-| `views.jsx` | SeasonView, NextView, GlobeView, CinemaOverlay |
-| `components.jsx` | Shared UI components (cards, badges, sleep bar) |
-| `ios-frame.jsx` | iOS device frame wrapper |
-| `tweaks-panel.jsx` | Tweaks/settings hook and panel |
-| `races.js` | 2026 race calendar data with session timestamps |
-| `tracks.js` | SVG track layout paths |
-| `utils.js` | Shared utility functions |
+| `config.js` | Backend URL + `SEASON_YEAR` constant |
+| `app.jsx` | Root app, data fetching, tab routing, settings sheet |
+| `views.jsx` | NextView, SeasonView, GlobeView, CinemaOverlay |
+| `components.jsx` | Shared UI components (cards, badges, sleep bar, standings) |
+| `circuit-stats.js` | Static circuit facts (laps, length, corners, altitude, direction) |
+| `tracks.js` | SVG track silhouette paths |
+| `i18n.js` | EN / ZH translation strings |
+| `gates.js` | Feature flags and favourites |
+| `sw.js` | Service Worker — cache-first shell, network-first API with offline cache |
+| `ios-frame.jsx` | iOS device frame (kept for future use, not currently rendered) |
+| `tweaks-panel.jsx` | Dev settings overlay + `useTweaks` hook |
+
+## Deployment
+
+Push to `main` — auto-deploys via Vercel/Netlify. After changes bump `const CACHE = 'apex-vN'` in `sw.js`.

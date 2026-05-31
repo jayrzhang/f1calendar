@@ -39,6 +39,38 @@ Deepen the data layer and add power-user features, all accessible without instal
 
 ---
 
+## Backend Data Migration — Move Dynamic Data Out of the Frontend ✓
+
+The frontend is now a pure display layer. Schedule, circuit stats, costs, and exchange rates are all served by the backend. The items below are complete.
+
+### Race Calendar & Sessions ✓
+
+`races.js` deleted. The app fetches `GET /seasons/:year/races` at startup via `useAppData()` in `app.jsx`. `window.RACES` is gone; `races` is React state passed as props. Loading and error states handle the async startup. Service Worker caches API responses after first load so the schedule works offline.
+
+### Circuit Stats — Lap Records & Most Wins ✓
+
+`GET /seasons/:year/circuits` added to the backend. Frontend fetches it at startup alongside the schedule. `CinemaOverlay` merges backend dynamic fields (`lapRecord`, `mostWins`, etc.) with the static fields still in `circuit-stats.js` (`laps`, `lengthKm`, `corners`, `altitudeM`, `direction`, `nickname`, `firstGP`).
+
+### Race Weekend Costs ✓
+
+`race-costs.js` deleted. Costs (`ticketMin/Max`, `hotelMin/Max`) are included in the `/seasons/:year/circuits` response and consumed by `GlobeView` via the `circuitData` prop.
+
+### Exchange Rates ✓
+
+`USD_RATES` constant removed from `views.jsx`. `GET /rates` added to the backend (frankfurter.app for floating currencies, hardcoded pegs). Frontend fetches at startup; `fmtCurrency` receives the rates object as a parameter.
+
+### New Circuit Reminder — GitHub Action ✓
+
+`.github/workflows/new-circuit-check.yml` added. Runs every Monday, checks out both repos, compares `CALENDAR` IDs in `apex-backend/lib/grid.js` against keys in `tracks.js`, opens a GitHub issue if any are missing. Setup required: repo variable `APEX_BACKEND_REPO` and secret `BACKEND_PAT`. Frontend logs `console.warn` for any fetched race ID missing from `window.TRACKS`.
+
+### Season Year Constant — GitHub Action ✓
+
+`window.SEASON_YEAR = '2026'` in `config.js`. `.github/workflows/bump-season.yml` runs on Jan 1, opens a draft PR bumping the constant by 1, skips if a PR for that year is already open. PR body includes a pre-merge checklist. Merge manually once the backend is seeded.
+
+**Result:** new season requires merging one auto-generated PR, not hunting for hardcoded year strings.
+
+---
+
 ## Phase 3 — Native iOS App
 
 Bring the experience to the App Store with features that only a native app can deliver reliably.

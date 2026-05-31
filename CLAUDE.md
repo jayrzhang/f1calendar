@@ -14,9 +14,15 @@ Current stage: Phase 2 feature-complete (browser app). Live results and standing
 - **Google Fonts**: Geist (body), Instrument Serif (italic headings), JetBrains Mono (labels/data), Titillium Web (bold titles)
 - **TopoJSON** for the globe map rendering
 - **External APIs**:
-  - Apex backend (self-hosted, separate `apex-backend` repo): race results and standings — base URL (ending in `/apex/v1`) resolved in `config.js` (e.g. `http://localhost:4000/apex/v1`), endpoints `/seasons/2026/races`, `/seasons/2026/races/:round/results`, `/seasons/2026/standings/drivers`, `/seasons/2026/standings/constructors`
+  - Apex backend (self-hosted, separate `apex-backend` repo) — base URL (ending in `/apex/v1`) resolved in `config.js`; season controlled by `window.SEASON_YEAR`:
+    - `GET /seasons/:year/races` — full schedule with session timestamps, sprint flags, lat/lng, timezone
+    - `GET /seasons/:year/races/:round/results` — top-5 finishers for completed races
+    - `GET /seasons/:year/circuits` — dynamic circuit stats (lap records, most wins) + cost estimates in USD
+    - `GET /seasons/:year/standings/drivers` — driver championship standings
+    - `GET /seasons/:year/standings/constructors` — constructor championship standings
+    - `GET /rates` — USD exchange rates (floating currencies via frankfurter.app, pegged currencies hardcoded)
   - BigDataCloud: reverse geocoding from lat/lng to country code — no API key required
-- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v9`)
+- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v10`)
 - No TypeScript, no test runner, no linter
 
 ---
@@ -32,11 +38,9 @@ Plain JS globals load first, then JSX files via `type="text/babel"`:
 ```
 utils.js          → window.U (time/sleep/timezone helpers)
 tracks.js         → SVG path data for track silhouettes
-races.js          → window.RACES, window.FLAGS
-circuit-stats.js  → window.CIRCUIT_STATS (cinema view data)
+circuit-stats.js  → window.CIRCUIT_STATS (static circuit facts: laps, length, corners, altitude, direction, nickname, firstGP)
 i18n.js           → window.I18N, window.t()
 gates.js          → window.APEX (feature gates + favourites)
-race-costs.js     → window.RACE_COSTS (USD cost estimates)
 
 ios-frame.jsx     → IOSDevice, IOSStatusBar, etc. (not currently rendered — kept for future use)
 tweaks-panel.jsx  → useTweaks hook + TweaksPanel dev overlay
@@ -60,6 +64,7 @@ Object.assign(window, { GlassCard, BandGlyph, SleepBar, StandingsSheet /* etc */
 State lives in `App` (app.jsx) when it must survive tab switches, since tab views conditionally unmount:
 
 - `tab`, `focusId`, `lang`, `tz`, `t` (tweaks) — core app state
+- `races`, `circuitData`, `rates` — fetched at startup by `useAppData()`; passed as props to views
 - `userPos`, `geoAsked`, `geoError`, `userCurrency` — lifted from GlobeView so location persists across tab changes
 - `standingsOpen` — controls the StandingsSheet overlay
 - `showScrollTop` — drives the floating scroll-to-top button; set via `onScroll` on `#phone-scroll`
@@ -70,9 +75,9 @@ State lives in `App` (app.jsx) when it must survive tab switches, since tab view
 
 **No build step.** The app runs as static files served directly. This was a deliberate choice for fast prototyping and simple deployment. The tradeoff: Babel transpiles JSX at runtime on first load (slower), no tree-shaking, no TypeScript. Acceptable for this project's scale.
 
-**Static schedule, live results/standings.** `window.RACES` (full 2026 session times in local timezones) is the schedule source — `useSchedule()` returns it directly, so the schedule works offline. Results and standings are fetched live from the backend in `views.jsx`. Service Worker uses cache-first for the app shell and network-first for the backend API (`/apex/v1/` paths).
+**Live schedule, results, standings, and rates.** All data comes from the `apex-backend` at startup. `useAppData()` in `app.jsx` fetches the schedule, circuit stats, and exchange rates in parallel; results and standings are fetched per-view as before. Service Worker caches all `/apex/v1/` responses after the first successful load so the app works offline on subsequent visits. `window.SEASON_YEAR` in `config.js` controls which season is fetched.
 
-**All amounts stored in USD, converted at display time.** `race-costs.js` stores min/max values in USD. `fmtCurrency(usdAmount, userCurrency)` in `views.jsx` converts using static rates and formats with `Intl.NumberFormat`. Exchange rates are hardcoded and will drift — intentional tradeoff to avoid a live rates API.
+**All amounts stored in USD, converted at display time.** Cost estimates (`ticketMin/Max`, `hotelMin/Max`) come from `GET /seasons/:year/circuits`. Exchange rates come from `GET /rates`. `fmtCurrency(usdAmount, currency, rates)` in `views.jsx` converts and formats with `Intl.NumberFormat`.
 
 **No state management library.** Plain `useState` + lifting. Simple enough that Redux/Zustand would be overkill.
 
@@ -138,7 +143,7 @@ The Service Worker only registers on non-localhost hostnames, so SW/offline beha
 
 Deployment: push to `main` — auto-deploys via Vercel/Netlify.
 
-When adding or significantly changing files, bump the cache version in `sw.js` (`const CACHE = 'apex-vN'`) and add new files to the `SHELL` array.
+When adding or significantly changing files, bump the cache version in `sw.js` (`const CACHE = 'apex-vN'`, currently `apex-v10`) and add new files to the `SHELL` array.
 
 ---
 
@@ -158,4 +163,4 @@ When adding or significantly changing files, bump the cache version in `sw.js` (
 
 **Babel runtime compilation.** First page load downloads `babel.min.js` (~1MB) and transpiles all `.jsx` files. Noticeably slower than a pre-built app. This is a known tradeoff.
 
-**Exchange rates are static.** `USD_RATES` in `views.jsx` are hardcoded estimates. They will drift from reality. Update manually if accuracy matters.
+**New circuit = manual frontend work.** When a new circuit joins the calendar, `tracks.js` (SVG silhouette) and `circuit-stats.js` (static stats) must be updated manually. A GitHub Action (`.github/workflows/new-circuit-check.yml`) runs every Monday and opens an issue if any circuit ID in the backend `CALENDAR` is missing from `tracks.js`. Also, the frontend logs `console.warn` at startup for any fetched race ID not found in `window.TRACKS`.

@@ -1,15 +1,13 @@
-const CACHE = 'apex-v9';
+const CACHE = 'apex-v10';
 const SHELL = [
   '/',
   '/index.html',
   '/config.js',
   '/utils.js',
   '/tracks.js',
-  '/races.js',
   '/circuit-stats.js',
   '/i18n.js',
   '/gates.js',
-  '/race-costs.js',
   '/app.jsx',
   '/views.jsx',
   '/components.jsx',
@@ -36,10 +34,17 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
 
-  // Network-first for the backend API (results / standings / schedule), any host
+  // Network-first for the backend API — cache the response so the schedule and
+  // standings are available offline after the first successful load.
   if (url.pathname.startsWith('/apex/v1/')) {
     e.respondWith(
-      fetch(e.request).catch(() => caches.match(e.request))
+      fetch(e.request).then(res => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
+        }
+        return res;
+      }).catch(() => caches.match(e.request))
     );
     return;
   }

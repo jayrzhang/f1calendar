@@ -3,12 +3,35 @@
 
 const TWEAK_DEFAULTS = JSON.parse(document.getElementById('tweaks-defaults').textContent.replace(/\/\*EDITMODE-(BEGIN|END)\*\//g, ''));
 
-// The schedule comes from the built-in static RACES data (full session times in
-// local timezones) — the app's offline-first source. Results and standings are
-// fetched live from the backend (see views.jsx); the schedule stays static
-// because no commercial API supplies F1 session times cleanly.
-function useSchedule() {
-  return { races: window.RACES, status: 'static' };
+// Fetches schedule, circuit stats, and exchange rates from the backend in parallel.
+function useAppData() {
+  const [races,       setRaces]       = React.useState([]);
+  const [circuitData, setCircuitData] = React.useState({});
+  const [rates,       setRates]       = React.useState({});
+  const [loading,     setLoading]     = React.useState(true);
+  const [error,       setError]       = React.useState(false);
+
+  React.useEffect(() => {
+    const y = window.SEASON_YEAR;
+    Promise.all([
+      fetch(`${window.API_BASE}/seasons/${y}/races`).then(r => r.json()),
+      fetch(`${window.API_BASE}/seasons/${y}/circuits`).then(r => r.json()),
+      fetch(`${window.API_BASE}/rates`).then(r => r.json()),
+    ]).then(([schedData, circData, ratesData]) => {
+      const fetchedRaces = schedData.races || [];
+      fetchedRaces.forEach(race => {
+        if (!(window.TRACKS || {})[race.id]) {
+          console.warn(`[Apex] No track silhouette for circuit "${race.id}" — update tracks.js`);
+        }
+      });
+      setRaces(fetchedRaces);
+      setCircuitData(circData.circuits || {});
+      setRates(ratesData.rates || {});
+      setLoading(false);
+    }).catch(() => { setError(true); setLoading(false); });
+  }, []);
+
+  return { races, circuitData, rates, loading, error };
 }
 
 window.LangContext = React.createContext('en');
@@ -432,11 +455,16 @@ function App() {
   const [settingsOpen,  setSettingsOpen]  = React.useState(false);
   const [standingsOpen, setStandingsOpen] = React.useState(false);
 
-  const { races, status } = useSchedule();
+  const { races, circuitData, rates, loading, error } = useAppData();
 
   // Find next race; allow user to switch focus.
-  const currentRaceId = window.U.nextRace(races, new Date()).id;
-  const [focusId, setFocusId] = React.useState(() => window.U.nextRace(window.RACES, new Date()).id);
+  const currentRaceId = races.length ? window.U.nextRace(races, new Date()).id : null;
+  const [focusId, setFocusId] = React.useState(null);
+  React.useEffect(() => {
+    if (races.length && focusId === null) {
+      setFocusId(window.U.nextRace(races, new Date()).id);
+    }
+  }, [races]);
   const [cinema, setCinema] = React.useState(false);
   const focusRace = races.find(r => r.id === focusId) || races[0];
   const palette = t.mode;
@@ -496,6 +524,25 @@ function App() {
     }
   };
 
+  // Show a minimal loading/error screen until the schedule arrives.
+  if (loading || error || !focusId) {
+    const text = window.textOn(palette);
+    const sub  = window.subTextOn(palette);
+    return (
+      <window.LangContext.Provider value={lang}>
+      <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:12, background: window.raceGradient(200, palette) }}>
+        {error
+          ? <>
+              <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:18, color:text }}>Unable to load schedule</div>
+              <button onClick={() => location.reload()} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>Retry</button>
+            </>
+          : <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.18em', textTransform:'uppercase', color:sub }}>Loading…</div>
+        }
+      </div>
+      </window.LangContext.Provider>
+    );
+  }
+
   // Background: morphs per race
   const bg = window.raceGradient(focusRace.hue, palette);
 
@@ -524,7 +571,7 @@ function App() {
           WebkitOverflowScrolling: 'touch',
         }}>
         <TopBar tz={tz} onTzClick={() => setTzOpen(true)}
-                palette={palette} dataStatus={status}
+                palette={palette} dataStatus="live"
                 onSettingsClick={() => setSettingsOpen(true)}
                 isOffCurrent={focusId !== currentRaceId}
                 onJumpToNow={onJumpToNow}
@@ -546,7 +593,8 @@ function App() {
                                            userPos={userPos} setUserPos={setUserPos}
                                            geoAsked={geoAsked} setGeoAsked={setGeoAsked}
                                            geoError={geoError} setGeoError={setGeoError}
-                                           userCurrency={userCurrency} setUserCurrency={setUserCurrency}/>}
+                                           userCurrency={userCurrency} setUserCurrency={setUserCurrency}
+                                           circuitData={circuitData} rates={rates}/>}
         </div>
       </div>
 
@@ -594,6 +642,7 @@ function App() {
         <CinemaOverlay race={focusRace} tz={tz} palette={palette}
                         autoCycle={t.autoCycleCinema}
                         races={races} onCycle={onCycleCinema}
+                        circuitData={circuitData}
                         onClose={() => setCinema(false)}/>
       )}
 

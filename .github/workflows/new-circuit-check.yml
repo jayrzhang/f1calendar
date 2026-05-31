@@ -1,0 +1,91 @@
+name: New Circuit Check
+
+# Compares circuit IDs in apex-backend/lib/grid.js against the keys in
+# tracks.js. Opens a GitHub issue if any IDs are missing from the frontend.
+#
+# Setup required (repo Settings → Secrets and variables):
+#   Variables:  APEX_BACKEND_REPO  — e.g. "yourusername/apex-backend"
+#   Secrets:    BACKEND_PAT        — Personal Access Token with repo read scope
+#                                    (only needed if apex-backend is private)
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'  # Every Monday 09:00 UTC
+  workflow_dispatch:      # Allow manual trigger from the Actions tab
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout frontend
+        uses: actions/checkout@v4
+
+      - name: Checkout apex-backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.APEX_BACKEND_REPO }}
+          token: ${{ secrets.BACKEND_PAT }}
+          path: apex-backend
+
+      - name: Detect missing circuit IDs
+        id: detect
+        run: |
+          node -e "
+            const fs = require('fs');
+
+            // Known frontend circuit IDs — keys of window.TRACKS in tracks.js
+            const tracksSrc = fs.readFileSync('tracks.js', 'utf8');
+            const knownIds = new Set(
+              [...tracksSrc.matchAll(/^\s{2}([a-z]{2,3}):/gm)].map(m => m[1])
+            );
+
+            // Canonical circuit IDs from the backend CALENDAR in lib/grid.js
+            const gridSrc = fs.readFileSync('apex-backend/lib/grid.js', 'utf8');
+            const calendarIds = [...gridSrc.matchAll(/id:\s*'([a-z]{2,3})'/g)].map(m => m[1]);
+
+            const missing = calendarIds.filter(id => !knownIds.has(id));
+
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'missing=' + missing.join(',') + '\n');
+
+            if (missing.length) console.log('Missing circuit IDs:', missing.join(', '));
+            else console.log('All circuits covered — nothing to do.');
+          "
+
+      - name: Open GitHub issue for missing circuits
+        if: steps.detect.outputs.missing != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IDS="${{ steps.detect.outputs.missing }}"
+          TITLE="New circuit(s) detected: ${IDS//,/, }"
+
+          # Don't open a duplicate if an issue with this title is already open
+          if gh issue list --state open --search "New circuit(s) detected" --json title \
+              -q '.[].title' | grep -qF "$TITLE"; then
+            echo "Issue already open — skipping."
+            exit 0
+          fi
+
+          # Build issue body
+          node -e "
+            const ids = process.argv[1].split(',');
+            const lines = [
+              '## New circuit(s) detected in the upcoming season',
+              '',
+              'The following IDs are in \`apex-backend/lib/grid.js\` but missing from the frontend static files:',
+              '',
+              ...ids.map(id => '- \`' + id + '\`'),
+              '',
+              '**Action required for each missing circuit:**',
+              '- [ ] Add SVG track silhouette to \`tracks.js\`',
+              '- [ ] Add static stats to \`circuit-stats.js\` (\`laps\`, \`lengthKm\`, \`corners\`, \`altitudeM\`, \`direction\`, \`nickname\`, \`firstGP\`)',
+              '- [ ] Add flag emoji to \`window.FLAGS\` in \`races.js\` if it is a new country on the calendar',
+            ];
+            process.stdout.write(lines.join('\n'));
+          " "$IDS" | gh issue create \
+              --title "$TITLE" \
+              --body-file - \
+              --label "data"
+          # Note: create the "data" label in your repo first if it doesn't exist:
+          # gh label create data --color 0075ca

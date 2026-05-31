@@ -1,0 +1,88 @@
+name: Bump Season Year
+
+# Opens a draft PR on Jan 1 incrementing SEASON_YEAR in config.js.
+# Merge manually once apex-backend is seeded with the new season's data.
+#
+# No secrets required — uses the built-in GITHUB_TOKEN.
+
+on:
+  schedule:
+    - cron: '0 9 1 1 *'  # Jan 1 09:00 UTC
+  workflow_dispatch:      # Allow manual trigger from the Actions tab
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute current and next season year
+        id: years
+        run: |
+          node -e "
+            const fs = require('fs');
+            const src = fs.readFileSync('config.js', 'utf8');
+            const m = src.match(/SEASON_YEAR\s*=\s*'(\d{4})'/);
+            if (!m) { console.error('SEASON_YEAR not found in config.js'); process.exit(1); }
+            const current = m[1];
+            const next    = String(parseInt(current, 10) + 1);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'current=' + current + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'next='    + next    + '\n');
+          "
+
+      - name: Check for existing open PR
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          COUNT=$(gh pr list --state open --head "bump-season-${{ steps.years.outputs.next }}" --json number -q 'length')
+          echo "count=$COUNT" >> $GITHUB_OUTPUT
+
+      - name: Skip if PR already open
+        if: steps.existing.outputs.count != '0'
+        run: echo "Draft PR for ${{ steps.years.outputs.next }} already exists — skipping."
+
+      - name: Update SEASON_YEAR in config.js
+        if: steps.existing.outputs.count == '0'
+        run: |
+          sed -i "s/SEASON_YEAR = '${{ steps.years.outputs.current }}'/SEASON_YEAR = '${{ steps.years.outputs.next }}'/" config.js
+          grep SEASON_YEAR config.js  # confirm the change
+
+      - name: Commit and push branch
+        if: steps.existing.outputs.count == '0'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "bump-season-${{ steps.years.outputs.next }}"
+          git add config.js
+          git commit -m "chore: bump SEASON_YEAR to ${{ steps.years.outputs.next }}"
+          git push origin "bump-season-${{ steps.years.outputs.next }}"
+
+      - name: Open draft PR
+        if: steps.existing.outputs.count == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CURRENT="${{ steps.years.outputs.current }}"
+          NEXT="${{ steps.years.outputs.next }}"
+
+          cat > /tmp/pr-body.md << EOF
+          ## Season ${NEXT} bump
+
+          Auto-generated on Jan 1. Updates \`SEASON_YEAR\` from \`${CURRENT}\` → \`${NEXT}\` in \`config.js\`.
+
+          **Do not merge until the backend is ready.** Merging before \`apex-backend\` is seeded with ${NEXT} data will cause the app to show a loading error.
+
+          **Pre-merge checklist:**
+          - [ ] \`apex-backend\` seeded with ${NEXT} season schedule and circuit stats
+          - [ ] \`GET /seasons/${NEXT}/races\` returns a non-empty list of races
+          - [ ] Any new circuits added to \`tracks.js\` and \`circuit-stats.js\` (the new-circuit-check Action will flag gaps)
+          EOF
+
+          gh pr create \
+            --title "Bump season to ${NEXT}" \
+            --body-file /tmp/pr-body.md \
+            --draft \
+            --base main \
+            --head "bump-season-${NEXT}"
