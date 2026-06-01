@@ -19,13 +19,13 @@ jobs:
 
     steps:
       - name: Checkout frontend
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Checkout apex-backend
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ vars.APEX_BACKEND_REPO }}
-          token: ${{ secrets.BACKEND_PAT }}
+          token: ${{ secrets.BACKEND_PAT || github.token }}
           path: apex-backend
 
       - name: Detect missing circuit IDs
