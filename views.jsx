@@ -114,6 +114,21 @@ const TEAM_COLORS = {
   cadillac:     '#C5003E',
 };
 
+// Full sponsor-inclusive entrant names, for display in standings/detail views.
+const CONSTRUCTOR_FULL_NAME = {
+  mercedes:     'Mercedes-AMG PETRONAS F1 Team',
+  red_bull:     'Oracle Red Bull Racing',
+  ferrari:      'Scuderia Ferrari HP',
+  mclaren:      'McLaren Mastercard F1 Team',
+  alpine:       'BWT Alpine F1 Team',
+  aston_martin: 'Aston Martin Aramco F1 Team',
+  williams:     'Atlassian Williams F1 Team',
+  rb:           'Visa Cash App Racing Bulls F1 Team',
+  haas:         'TGR Haas F1 Team',
+  audi:         'Audi Revolut F1 Team',
+  cadillac:     'Cadillac F1 Team',
+};
+
 const NATIONALITY_ISO = {
   'British': 'gb', 'Dutch': 'nl', 'Spanish': 'es', 'Australian': 'au',
   'Finnish': 'fi', 'Mexican': 'mx', 'Monégasque': 'mc', 'Monegasque': 'mc',
@@ -168,8 +183,33 @@ const ZH_COUNTRY = {
   'United Arab Emirates':  '阿联酋',
 };
 
+const JA_COUNTRY = {
+  'Australia':             'オーストラリア',
+  'China':                 '中国',
+  'Japan':                 '日本',
+  'Bahrain':               'バーレーン',
+  'Saudi Arabia':          'サウジアラビア',
+  'United States':         'アメリカ',
+  'Canada':                'カナダ',
+  'Monaco':                'モナコ',
+  'Spain':                 'スペイン',
+  'Austria':               'オーストリア',
+  'United Kingdom':        'イギリス',
+  'Belgium':               'ベルギー',
+  'Hungary':               'ハンガリー',
+  'Netherlands':           'オランダ',
+  'Italy':                 'イタリア',
+  'Azerbaijan':            'アゼルバイジャン',
+  'Singapore':             'シンガポール',
+  'Mexico':                'メキシコ',
+  'Brazil':                'ブラジル',
+  'Qatar':                 'カタール',
+  'United Arab Emirates':  'UAE',
+};
+
 function displayCountry(country, lang) {
   if (lang === 'zh') return ZH_COUNTRY[country] || country;
+  if (lang === 'ja') return JA_COUNTRY[country] || country;
   return DISPLAY_NAME[country] || country;
 }
 
@@ -1840,24 +1880,37 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
           <div style={{ overflowY:'auto', padding:'22px 20px 44px', flex:1 }}>
             {/* Identity row */}
             <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:14, flex:1 }}>
-                {isDriver && flagCode && (
-                  <img src={`https://flagcdn.com/${flagCode}.svg`} width={38} height={25}
-                       style={{ borderRadius:3, objectFit:'cover', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.2)' }}/>
-                )}
-                {!isDriver && teamColor && (
-                  <span style={{ width:18, height:18, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>
-                )}
-                <div>
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:14 }}>
+                  {isDriver && flagCode && (
+                    <img src={`https://flagcdn.com/${flagCode}.svg`} width={38} height={25}
+                         style={{ borderRadius:3, objectFit:'cover', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.2)' }}/>
+                  )}
+                  {!isDriver && teamColor && (
+                    <span style={{ width:18, height:18, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>
+                  )}
                   <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize: isDriver ? 44 : 30, lineHeight:1, letterSpacing:'-0.02em', color:text }}>
-                    {isDriver ? driver.code : constr.name}
+                    {isDriver ? driver.code : (CONSTRUCTOR_FULL_NAME[constr.constructorId] || constr.name)}
                   </div>
-                  {isDriver && (
-                    <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, color:sub, marginTop:4 }}>
-                      {driver.givenName} {driver.familyName}
+                  {isDriver && driver.number != null && (
+                    <div style={{
+                      display:'flex', alignItems:'center', justifyContent:'center',
+                      minWidth:40, height:40, borderRadius:10, flexShrink:0,
+                      background: teamColor ? `${teamColor}26` : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(28,26,23,0.06)'),
+                    }}>
+                      <span style={{
+                        fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900,
+                        fontSize:20, lineHeight:1, letterSpacing:'-0.02em',
+                        color: teamColor || text,
+                      }}>{driver.number}</span>
                     </div>
                   )}
                 </div>
+                {isDriver && (
+                  <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, color:sub, marginTop:8 }}>
+                    {driver.givenName} {driver.familyName}
+                  </div>
+                )}
               </div>
               <button onClick={() => isDriver ? toggleD(driver.code) : toggleC(constr.constructorId)} style={{
                 appearance:'none', border:'none', background:'transparent', cursor:'pointer',
@@ -1952,7 +2005,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                             <span style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{d.driver.code}</span>
                             <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, fontWeight:400, opacity:0.55, color:text }}>{d.driver.givenName} {d.driver.familyName}</span>
                           </div>
-                          <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:2 }}>
+                          <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:5 }}>
                             {teamColor && <span style={{ width:7, height:7, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
                             <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub }}>{d.constructor?.name}</span>
                           </div>
@@ -1983,7 +2036,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                         <div style={{ flex:1, minWidth:0 }}>
                           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                             {teamColor && <span style={{ width:8, height:8, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
-                            <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.constructor.name}</div>
+                            <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{CONSTRUCTOR_FULL_NAME[c.constructor.constructorId] || c.constructor.name}</div>
                           </div>
                           <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{c.wins} {window.t('wins', lang)}</div>
                         </div>
@@ -2072,7 +2125,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                           <span style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{d.driver.code}</span>
                           <span style={{ fontFamily:'Geist, sans-serif', fontSize:12, fontWeight:400, opacity:0.55, color:text }}>{d.driver.givenName} {d.driver.familyName}</span>
                         </div>
-                        <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:2 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:5 }}>
                           {teamColor && <span style={{ width:7, height:7, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
                           <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub }}>{d.constructor?.name}</span>
                         </div>
@@ -2109,7 +2162,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                           {teamColor && <span style={{ width:8, height:8, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
-                          <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{c.constructor.name}</div>
+                          <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{CONSTRUCTOR_FULL_NAME[c.constructor.constructorId] || c.constructor.name}</div>
                         </div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, color:sub, marginTop:2 }}>{c.wins} {window.t('wins', lang)}</div>
                       </div>

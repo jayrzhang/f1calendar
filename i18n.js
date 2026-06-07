@@ -163,6 +163,88 @@ window.I18N = {
     costsDisclaimer: '粗略估算 · 仅供参考',
     costLabelBudget: '经济', costLabelMidRange: '中等', costLabelPremium: '高价',
   },
+  ja: {
+    // Tabs
+    tabNext: '次戦', tabSeason: 'シーズン', tabGlobe: 'マップ',
+    // TopBar / misc
+    live: 'ライブ', nowBtn: '現在',
+    // Settings
+    settings: '設定', done: '完了',
+    sectionAppearance: '外観', sectionLanguage: '言語',
+    sectionTime: '時間', sectionDisplay: '表示', sectionCinema: 'シネマ',
+    clock24: '24時間表示', showTrackLocal: 'サーキット時間を表示',
+    layoutDensity: 'レイアウト密度', comfortable: 'ゆったり', compact: 'コンパクト',
+    sleepImpact: '睡眠への影響', autoCycle: 'レースを自動切替',
+    enterCinema: 'シネマモード', cinemaCountdownHint: 'アンビエントカウントダウン',
+    // Timezone sheet
+    yourTimezone: 'タイムゾーン',
+    // Race header
+    grandPrix: 'グランプリ', raceWeekend: 'レースウィークエンド', sprintWeekend: 'スプリントウィークエンド',
+    roundOf: '第', outOf: '24戦',
+    // Sessions
+    sess_fp1: 'FP1', sess_fp2: 'FP2', sess_fp3: 'FP3',
+    sess_sq: 'SQ予選', sess_spr: 'スプリント', sess_qual: '予選', sess_race: '決勝',
+    sessIn: '開始まで',
+    // Track card
+    cinemaLabel: 'シネマ',
+    // Cinema overlay
+    cinemaTapToExit: 'シネマモード · タップで終了',
+    atTheCircuit: 'サーキット現地時間',
+    // Sleep labels
+    sleepDaylight: '日中', sleepEvening: '夕方', sleepPreDawn: '明け方',
+    sleepAfterMidnight: '深夜', sleepMidnight: '真夜中',
+    // Band labels
+    bandFriendly: '快適', bandManageable: 'まずまず', bandDemanding: 'きつい', bandPunishing: '過酷',
+    // Sleep bar
+    watchWindow: '視聴時間帯',
+    yourNightRange: (s, e) => `あなたの夜間 · ${s}:00 — ${e}:00`,
+    sessionsInside: (n, t) => `${t}セッション中${n}件が夜間`,
+    bestSleep: '睡眠への影響が少ない',
+    now: '現在',
+    // Countdown
+    days: '日', day: '日', hr: '時間', min: '分', sec: '秒',
+    // Season
+    weekends: '戦', yourDay: 'あなたの日中', yourNight: 'あなたの夜間',
+    // Globe
+    shareLocation: '位置情報を共有',
+    locationPrompt: '位置情報を共有すると、各レースまでのおおよその飛行時間と距離が表示されます。',
+    locationDenied: '位置情報へのアクセスが拒否されました。',
+    estFlight: '推定飛行時間', fromHome: '自宅から', distance: '距離',
+    // Stats (cinema)
+    statLaps: '周回数', statLength: 'コース長', statCorners: 'コーナー数',
+    statFirstGP: '初開催', statAltitude: '標高', statDirection: '走行方向',
+    statLapRecord: 'コースレコード', statMostWins: 'サーキット最多勝',
+    statSeasonWinner: 'シーズンチャンピオン',
+    inauguralRace: '2026年に初開催',
+    dirClockwise: '時計回り', dirAnti: '反時計回り',
+    // Share
+    shareTitle: (name, round) => `${name} グランプリ 2026`,
+    shareText: (round, circuit, date) => `第${round}戦 · ${circuit} · 決勝 ${date}`,
+    // Calendar export
+    addToCalendar: 'カレンダーに追加',
+    // Standings
+    standings: 'ランキング',
+    driverStandings: 'ドライバー',
+    constructorStandings: 'コンストラクター',
+    pts: 'PT', wins: '優勝',
+    noStandings: 'データはまだありません',
+    myFavs: 'マイピック',
+    noFavs: 'まだ登録がありません — ランキングでドライバーやチームをお気に入り登録しましょう',
+    // Results
+    seeAll: 'すべて表示',
+    tapForResults: 'タップして結果を表示',
+    raceFinished: 'レース終了',
+    raceResult: 'レース結果',
+    qualifyingResult: '予選結果',
+    sprintResult: 'スプリント結果',
+    sprintQualifyingResult: 'スプリント予選結果',
+    // Globe costs
+    estCosts: '推定費用',
+    ticket3day: '3日間チケット',
+    hotelNight: '宿泊（1泊）',
+    costsDisclaimer: '概算 · 変動の可能性があります',
+    costLabelBudget: '低価格', costLabelMidRange: '中価格帯', costLabelPremium: '高価格帯',
+  },
 };
 
 window.t = function(key, lang) {

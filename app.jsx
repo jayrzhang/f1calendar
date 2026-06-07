@@ -148,6 +148,7 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
   const LANGUAGES = [
     { code:'en', native:'English' },
     { code:'zh', native:'中文' },
+    { code:'ja', native:'日本語' },
   ];
 
   return (
