@@ -22,7 +22,7 @@ Current stage: Phase 2 feature-complete (browser app). Live results and standing
     - `GET /seasons/:year/standings/constructors` — constructor championship standings
     - `GET /rates` — USD exchange rates (floating currencies via frankfurter.app, pegged currencies hardcoded)
   - BigDataCloud: reverse geocoding from lat/lng to country code — no API key required
-- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v12`)
+- **PWA**: `manifest.json` + `sw.js` (Service Worker, cache version `apex-v15`)
 - No TypeScript, no test runner, no linter
 
 ---
@@ -111,8 +111,9 @@ State lives in `App` (app.jsx) when it must survive tab switches, since tab view
 - Costs card with Budget / Mid-range / Premium value label (colour-coded, based on minimum ticket price)
 - Season tab with auto-scroll to current race
 - Race results — inline top-5 card in Next tab with "See all ›" button; full 22-driver sheet (ResultSheet) accessible via button or by tapping past session rows (race, qual, sprint, sprint-qualifying). Sprint result is dialog-only (no inline card).
-- Driver and constructor standings — accessible via standings button in the TopBar from any tab
+- Driver and constructor standings — accessible via standings button in the TopBar from any tab; P1 entry shows a gold circle badge with a crown icon; tapping a constructor opens a detail view with a car hero image at the top (`assets/constructors/{constructorId}-img1.png`)
 - Favourite drivers/teams — heart icon toggle in standings rows; favourites float to the top; "My Picks" sheet (heart button in TopBar) shows only starred drivers and constructors, each tappable to a detail view
+- Finished race indicators — checkered flag SVG shown next to the race name in the Next tab title, the ribbon cards, and the Season grid tiles
 - Calendar export (.ics) for any race
 - Scroll-to-top floating button on Next and Season tabs (appears after scrolling 150px)
 - Settings: theme (Night/Daytime/Dusk), language (EN/ZH), timezone, 24h clock, layout density, sleep impact toggle
@@ -144,7 +145,7 @@ The Service Worker only registers on non-localhost hostnames, so SW/offline beha
 
 Deployment: push to `main` — auto-deploys via Vercel/Netlify.
 
-When adding or significantly changing files, bump the cache version in `sw.js` (`const CACHE = 'apex-vN'`, currently `apex-v13`) and add new files to the `SHELL` array.
+When adding or significantly changing files, bump the cache version in `sw.js` (`const CACHE = 'apex-vN'`, currently `apex-v15`) and add new files to the `SHELL` array.
 
 ---
 

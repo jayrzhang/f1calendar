@@ -140,6 +140,24 @@ const NATIONALITY_ISO = {
   'South African': 'za', 'Emirati': 'ae', 'Israeli': 'il',
 };
 
+function CheckeredFlag({ size = 10 }) {
+  const blacks = [[0,0],[2,0],[1,1],[3,1],[0,2],[2,2],[1,3],[3,3]];
+  return (
+    <svg width={size} height={size} viewBox="0 0 4 4" aria-hidden="true" style={{ borderRadius:1, flexShrink:0 }}>
+      <rect width="4" height="4" fill="white"/>
+      {blacks.map(([x,y]) => <rect key={`${x}${y}`} x={x} y={y} width="1" height="1" fill="black"/>)}
+    </svg>
+  );
+}
+
+function CrownIcon({ size = 10, color }) {
+  return (
+    <svg width={size} height={Math.round(size * 0.75)} viewBox="0 0 16 12" fill={color || 'currentColor'} aria-hidden="true">
+      <path d="M0 11L0 6.5L4 9L8 1L12 9L16 6.5L16 11Z"/>
+    </svg>
+  );
+}
+
 function HeartIcon({ filled = false, size = 14 }) {
   return (
     <svg width={size} height={Math.round(size * 13 / 14)} viewBox="0 0 14 13" fill="none" aria-hidden="true">
@@ -389,16 +407,19 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
         return (
           <div style={{ marginTop: 4 }}>
             <FlagChip race={race} height={24} style={{ marginBottom: 12 }}/>
-            <div style={{
-              fontFamily: '"Titillium Web", sans-serif',
-              fontStyle: 'italic',
-              fontWeight: 900,
-              fontSize: titleSize,
-              lineHeight: 0.88,
-              letterSpacing: '-0.005em',
-              textTransform: 'uppercase',
-              color: text,
-            }}>{display}</div>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <div style={{
+                fontFamily: '"Titillium Web", sans-serif',
+                fontStyle: 'italic',
+                fontWeight: 900,
+                fontSize: titleSize,
+                lineHeight: 0.88,
+                letterSpacing: '-0.005em',
+                textTransform: 'uppercase',
+                color: text,
+              }}>{display}</div>
+              {racePast && <CheckeredFlag size={18}/>}
+            </div>
             <div style={{
               fontFamily: '"Titillium Web", sans-serif',
               fontWeight: 700,
@@ -804,12 +825,14 @@ function SeasonRibbon({ races, currentId, tz, palette, onPickRace }) {
                   )}
                 </div>
                 {/* big country code */}
-                <div style={{
-                  fontFamily: '"Titillium Web", sans-serif', fontStyle: 'italic',
-                  fontWeight: 900, fontSize: 26, lineHeight: 0.95,
-                  letterSpacing: '-0.005em', textTransform: 'uppercase',
-                  marginTop: 4,
-                }}>{r.id.toUpperCase()}</div>
+                <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
+                  <div style={{
+                    fontFamily: '"Titillium Web", sans-serif', fontStyle: 'italic',
+                    fontWeight: 900, fontSize: 26, lineHeight: 0.95,
+                    letterSpacing: '-0.005em', textTransform: 'uppercase',
+                  }}>{r.id.toUpperCase()}</div>
+                  {past && <CheckeredFlag size={11}/>}
+                </div>
                 {/* date — track local + your weekday */}
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4, whiteSpace: 'nowrap' }}>
                   <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: '0.06em', color: 'rgba(28,26,23,0.78)', whiteSpace: 'nowrap' }}>
@@ -940,12 +963,14 @@ function SeasonView({ races, tz, palette, currentId, onPickRace }) {
                       const display = displayCountry(r.country, lang);
                       const fs = display.length > 11 ? 16 : display.length > 8 ? 19 : 22;
                       return (
-                        <div style={{
-                          fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic',
-                          fontWeight: 900, fontSize: fs, lineHeight: 1.05,
-                          letterSpacing:'-0.005em', textTransform:'uppercase',
-                          marginTop: 4,
-                        }}>{display}</div>
+                        <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
+                          <div style={{
+                            fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic',
+                            fontWeight: 900, fontSize: fs, lineHeight: 1.05,
+                            letterSpacing:'-0.005em', textTransform:'uppercase',
+                          }}>{display}</div>
+                          {past && <CheckeredFlag size={10}/>}
+                        </div>
                       );
                     })()}
                     <div style={{
@@ -1861,7 +1886,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
       <div onClick={onClose} style={backdropStyle}>
         <div onClick={e => e.stopPropagation()} style={sheetStyle}>
           <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
-          <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0 }}>
+          <div style={{ padding:'10px 20px 14px', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0 }}>
             <button onClick={() => setDetailEntry(null)} style={{
               appearance:'none', border:'none', background:'transparent', cursor:'pointer',
               display:'flex', alignItems:'center', gap:7,
@@ -1877,7 +1902,20 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
             </button>
           </div>
 
-          <div style={{ overflowY:'auto', padding:'22px 20px 44px', flex:1 }}>
+          <div style={{ overflowY:'auto', flex:1 }}>
+            {/* Constructor hero image */}
+            {!isDriver && (() => {
+              const imgSrc = `assets/constructors/${constr.constructorId}-img1.png`;
+              return (
+                <div style={{ position:'relative', width:'100%', background: teamColor ? `${teamColor}18` : (dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.04)'), overflow:'hidden', flexShrink:0 }}>
+                  <img src={imgSrc} onError={e => { e.currentTarget.parentElement.style.display='none'; }}
+                    style={{ display:'block', width:'100%', height:'auto' }}/>
+                  <div style={{ position:'absolute', bottom:0, left:0, right:0, height:80,
+                    background:`linear-gradient(to bottom, transparent, ${dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)'})` }}/>
+                </div>
+              );
+            })()}
+            <div style={{ padding: isDriver ? '22px 20px 44px' : '16px 20px 44px' }}>
             {/* Identity row */}
             <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
               <div style={{ flex:1, minWidth:0 }}>
@@ -1940,10 +1978,11 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
               ].map(({ label, value }) => (
                 <div key={label} style={{ borderRadius:12, background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(28,26,23,0.05)', padding:'14px' }}>
                   <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.18em', textTransform:'uppercase', color:sub, marginBottom:8 }}>{label}</div>
-                  <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:900, fontStyle:'italic', fontSize:34, lineHeight:1, color:text }}>{value}</div>
+                  <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:900, fontStyle:'italic', fontSize:34, lineHeight:1, color: label === '#' && data.position === '1' ? accent : text }}>{value}</div>
                 </div>
               ))}
             </div>
+            </div>{/* end padding wrapper */}
           </div>
         </div>
       </div>
@@ -2114,7 +2153,13 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                     {!isFav && prevFav && <div style={divLine}/>}
                     <div onClick={() => setDetailEntry({ type: 'driver', data: d })}
                          style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
-                      <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{d.position}</span>
+                      {d.position === '1'
+                        ? <span style={{ width:20, flexShrink:0, display:'flex', flexDirection:'column', alignItems:'center', gap:1 }}>
+                            <CrownIcon size={10} color={accent}/>
+                            <span style={{ width:20, height:20, borderRadius:'50%', background:accent, display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'JetBrains Mono, monospace', fontSize:11, fontWeight:700, color:'#1c1a17' }}>1</span>
+                          </span>
+                        : <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{d.position}</span>
+                      }
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:'flex', alignItems:'center', gap:6 }}>
                           {flagCode && (
@@ -2158,7 +2203,13 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                     {!isFav && prevFav && <div style={divLine}/>}
                     <div onClick={() => setDetailEntry({ type: 'constructor', data: c })}
                          style={{ ...rowBase(isFav), borderTop: (i === 0 || (!isFav && prevFav)) ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.06)' : '0.5px solid rgba(28,26,23,0.06)') }}>
-                      <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{c.position}</span>
+                      {c.position === '1'
+                        ? <span style={{ width:20, flexShrink:0, display:'flex', flexDirection:'column', alignItems:'center', gap:1 }}>
+                            <CrownIcon size={10} color={accent}/>
+                            <span style={{ width:20, height:20, borderRadius:'50%', background:accent, display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'JetBrains Mono, monospace', fontSize:11, fontWeight:700, color:'#1c1a17' }}>1</span>
+                          </span>
+                        : <span style={{ fontFamily:'JetBrains Mono, monospace', fontSize:11, color:sub, width:20, textAlign:'right', flexShrink:0 }}>{c.position}</span>
+                      }
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                           {teamColor && <span style={{ width:8, height:8, borderRadius:'50%', background:teamColor, flexShrink:0 }}/>}
