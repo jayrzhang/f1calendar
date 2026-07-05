@@ -291,6 +291,10 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
             </button>
           </div>
 
+          <div style={{ fontFamily:'Geist, sans-serif', fontSize:11.5, color:sub, textAlign:'center', padding:'20px 8px 0' }}>
+            {window.t('dataDisclaimer', lang)}
+          </div>
+
         </div>
       </div>
     </div>
@@ -340,6 +344,9 @@ function ResultSheet({ type, data, palette, onClose }) {
           <button onClick={onClose} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>
             {window.t('done', lang)}
           </button>
+        </div>
+        <div style={{ fontFamily:'Geist, sans-serif', fontSize:11.5, color:sub, padding:'6px 20px 0', flexShrink:0 }}>
+          {window.t('dataDisclaimer', lang)}
         </div>
         <div style={{ overflowY:'auto', padding:'10px 0 36px', flex:1 }}>
           <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.03)', margin:'6px 20px 0' }}>

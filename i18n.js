@@ -80,6 +80,8 @@ window.I18N = {
     hotelNight: 'Hotel / night',
     costsDisclaimer: 'Rough estimates · may vary',
     costLabelBudget: 'Budget', costLabelMidRange: 'Mid-range', costLabelPremium: 'Premium',
+    // Data disclaimer
+    dataDisclaimer: 'Data sourced automatically and may not always be fully accurate. Results are not updated live.',
   },
   zh: {
     // Tabs
@@ -162,6 +164,8 @@ window.I18N = {
     hotelNight: '每晚住宿',
     costsDisclaimer: '粗略估算 · 仅供参考',
     costLabelBudget: '经济', costLabelMidRange: '中等', costLabelPremium: '高价',
+    // Data disclaimer
+    dataDisclaimer: '数据为自动获取，可能不完全准确，比赛结果并非实时更新。',
   },
   ja: {
     // Tabs
@@ -244,6 +248,8 @@ window.I18N = {
     hotelNight: '宿泊（1泊）',
     costsDisclaimer: '概算 · 変動の可能性があります',
     costLabelBudget: '低価格', costLabelMidRange: '中価格帯', costLabelPremium: '高価格帯',
+    // Data disclaimer
+    dataDisclaimer: 'データは自動取得のため、正確でない場合があります。レース結果はリアルタイムで更新されません。',
   },
 };
 

@@ -2130,6 +2130,10 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
           </div>
         </div>
 
+        <div style={{ fontFamily:'Geist, sans-serif', fontSize:11.5, color:sub, padding:'10px 20px 0', flexShrink:0 }}>
+          {window.t('dataDisclaimer', lang)}
+        </div>
+
         <div style={{ overflowY:'auto', padding:'10px 0 32px', flex:1 }}>
           {loading && (
             <div style={{ padding:'28px 20px', fontFamily:'Geist, sans-serif', fontSize:13, color:sub, textAlign:'center' }}>Loading…</div>
