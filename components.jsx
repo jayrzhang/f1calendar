@@ -71,7 +71,7 @@ function BandGlyph({ band, color = 'currentColor', size = 16 }) {
 // ── Glass card on warm pastel ──────────────────────────────────────────────
 function GlassCard({ children, style = {}, onClick }) {
   return (
-    <div onClick={onClick} style={{
+    <div onClick={onClick} className="apex-glass" style={{
       borderRadius: 22,
       background: 'rgba(255,255,255,0.42)',
       backdropFilter: 'blur(20px) saturate(1.4)',
@@ -91,7 +91,7 @@ function raceGradient(hue, mode = 'Daytime') {
     return `radial-gradient(circle at 28% 22%, oklch(0.30 0.08 ${hue}) 0%, oklch(0.18 0.04 ${(hue + 30) % 360}) 55%, #0d0c10 100%)`;
   }
   if (mode === 'Dusk') {
-    return `radial-gradient(circle at 28% 22%, oklch(0.78 0.09 ${hue}) 0%, oklch(0.68 0.07 ${(hue + 40) % 360}) 50%, oklch(0.55 0.06 ${(hue + 80) % 360}) 100%)`;
+    return `radial-gradient(circle at 28% 22%, oklch(0.78 0.09 ${hue}) 0%, oklch(0.68 0.07 ${(hue + 40) % 360}) 50%, oklch(0.66 0.06 ${(hue + 80) % 360}) 100%)`;
   }
   return `radial-gradient(circle at 28% 22%, oklch(0.94 0.07 ${hue}) 0%, oklch(0.92 0.04 ${(hue + 40) % 360}) 55%, oklch(0.95 0.02 80) 100%)`;
 }
@@ -100,7 +100,49 @@ function textOn(mode) {
   return mode === 'Night' ? '#f4ece0' : '#1c1a17';
 }
 function subTextOn(mode) {
-  return mode === 'Night' ? 'rgba(244,236,224,0.55)' : 'rgba(28,26,23,0.55)';
+  return mode === 'Night' ? 'rgba(244,236,224,0.7)' : 'rgba(28,26,23,0.7)';
+}
+
+// ── Dialog a11y: Escape-to-close, focus trap, focus restore ─────────────────
+// Returns a ref to attach to the dialog's content element (the one with
+// role="dialog"). Reads ref.current lazily so it survives sub-view swaps.
+function useDialogA11y(onClose) {
+  const ref = React.useRef(null);
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
+
+  React.useEffect(() => {
+    const prevFocus = document.activeElement;
+    const getFocusables = () => {
+      const node = ref.current;
+      if (!node) return [];
+      return Array.from(node.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )).filter(el => !el.disabled && el.offsetParent !== null);
+    };
+
+    const first = getFocusables()[0];
+    if (first) first.focus();
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return; }
+      if (e.key !== 'Tab') return;
+      const items = getFocusables();
+      if (!items.length) return;
+      const lo = items[0], hi = items[items.length - 1];
+      const active = document.activeElement;
+      if (ref.current && !ref.current.contains(active)) { e.preventDefault(); lo.focus(); }
+      else if (e.shiftKey && active === lo) { e.preventDefault(); hi.focus(); }
+      else if (!e.shiftKey && active === hi) { e.preventDefault(); lo.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+    };
+  }, []);
+
+  return ref;
 }
 
 // ── Track silhouette with stroke-draw animation on change ──────────────────
@@ -503,4 +545,4 @@ function Countdown({ targetISO, tickRef, palette = 'Daytime' }) {
   );
 }
 
-Object.assign(window, { GlassCard, TrackSilhouette, SunGlobe, SleepBar, Countdown, raceGradient, textOn, subTextOn });
+Object.assign(window, { GlassCard, TrackSilhouette, SunGlobe, SleepBar, Countdown, raceGradient, textOn, subTextOn, useDialogA11y });

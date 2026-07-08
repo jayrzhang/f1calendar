@@ -38,6 +38,7 @@ window.LangContext = React.createContext('en');
 
 function TZSheet({ value, onChange, onClose, palette }) {
   const lang = React.useContext(window.LangContext);
+  const dialogRef = window.useDialogA11y(onClose);
   const dark = palette === 'Night';
   const sheetBg = dark ? 'rgba(20,18,16,0.92)' : 'rgba(255,255,255,0.92)';
   const text = dark ? '#f4ece0' : '#1c1a17';
@@ -52,7 +53,7 @@ function TZSheet({ value, onChange, onClose, palette }) {
     }}>
       <style>{`@keyframes tzFadeIn { from { opacity: 0; } to { opacity: 1; } }
                 @keyframes tzSlideUp { from { transform: translateY(40%); } to { transform: translateY(0); } }`}</style>
-      <div onClick={(e) => e.stopPropagation()} style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t('yourTimezone', lang)} onClick={(e) => e.stopPropagation()} style={{
         background: sheetBg, backdropFilter:'blur(28px) saturate(1.4)', WebkitBackdropFilter:'blur(28px) saturate(1.4)',
         borderTopLeftRadius: 28, borderTopRightRadius: 28,
         width:'100%', maxHeight:'70%', padding:'18px 0 28px',
@@ -104,10 +105,23 @@ function TZSheet({ value, onChange, onClose, palette }) {
 
 // ── Settings sheet ────────────────────────────────────────────────────────
 function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onLangChange }) {
+  const dialogRef = window.useDialogA11y(onClose);
   const dark   = palette === 'Night';
   const text   = window.textOn(palette);
   const sub    = window.subTextOn(palette);
   const accent = palette === 'Night' ? '#f5c46b' : '#a07330';
+
+  const [showAbout, setShowAbout] = React.useState(false);
+
+  const ABOUT_SECTIONS = [
+    ['aboutUnofficialTitle', 'aboutUnofficialBody'],
+    ['aboutStorageTitle', 'aboutStorageBody'],
+    ['aboutLocationTitle', 'aboutLocationBody'],
+    ['aboutAnalyticsTitle', 'aboutAnalyticsBody'],
+    ['aboutDataTitle', 'aboutDataBody'],
+    ['aboutThirdPartyTitle', 'aboutThirdPartyBody'],
+    ['aboutCreditsTitle', 'aboutCreditsBody'],
+  ];
 
   const pillBtn = {
     appearance:'none', border:'none', cursor:'pointer',
@@ -117,8 +131,8 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
     borderTop: dark ? '0.5px solid rgba(255,255,255,0.08)' : '0.5px solid rgba(28,26,23,0.08)',
   };
 
-  const Toggle = ({ value, onChange }) => (
-    <button onClick={() => onChange(!value)} style={{
+  const Toggle = ({ value, onChange, label }) => (
+    <button onClick={() => onChange(!value)} role="switch" aria-checked={value} aria-label={label} style={{
       appearance:'none', border:'none', cursor:'pointer', flexShrink: 0,
       width:44, height:26, borderRadius:13, padding:0,
       background: value ? accent : (dark ? 'rgba(255,255,255,0.18)' : 'rgba(28,26,23,0.18)'),
@@ -151,6 +165,70 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
     { code:'ja', native:'日本語' },
   ];
 
+  if (showAbout) {
+    return (
+      <div onClick={onClose} style={{
+        position:'absolute', inset:0, zIndex:100,
+        background:'rgba(0,0,0,0.2)', backdropFilter:'blur(2px)',
+        display:'flex', flexDirection:'column', justifyContent:'flex-end',
+        animation:'tzFadeIn 280ms ease',
+      }}>
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t('privacyAbout', lang)} onClick={e => e.stopPropagation()} style={{
+          background: dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)',
+          backdropFilter:'blur(32px) saturate(1.5)', WebkitBackdropFilter:'blur(32px) saturate(1.5)',
+          borderTopLeftRadius:28, borderTopRightRadius:28,
+          maxHeight:'82%', display:'flex', flexDirection:'column',
+          boxShadow:'0 -8px 40px rgba(0,0,0,0.22)',
+          animation:'tzSlideUp 380ms cubic-bezier(0.22,0.61,0.36,1)',
+        }}>
+          <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
+          <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0 }}>
+            <button onClick={() => setShowAbout(false)} style={{
+              appearance:'none', border:'none', background:'transparent', cursor:'pointer',
+              display:'flex', alignItems:'center', gap:7,
+              fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.12em', textTransform:'uppercase', color:sub,
+            }}>
+              <svg width="7" height="11" viewBox="0 0 7 11" fill="none">
+                <path d="M6 1L1 5.5 6 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              {window.t('settings', lang)}
+            </button>
+            <button onClick={onClose} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', fontFamily:'JetBrains Mono, monospace', fontSize:11, letterSpacing:'0.14em', textTransform:'uppercase', color:sub }}>
+              {window.t('done', lang)}
+            </button>
+          </div>
+          <div style={{ padding:'14px 20px 0', flexShrink:0 }}>
+            <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:26, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
+              {window.t('privacyAbout', lang)}
+            </div>
+          </div>
+          <div style={{ overflowY:'auto', padding:'6px 20px 36px' }}>
+            <a href="https://github.com/jayrzhang/f1calendar/issues/new" target="_blank" rel="noopener" style={{
+              textDecoration:'none', display:'flex', justifyContent:'space-between', alignItems:'center',
+              padding:'13px 14px', marginTop:14, borderRadius:14, color: text,
+              background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)',
+            }}>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:15 }}>{window.t('aboutReportIssue', lang)}</span>
+              <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
+                <polygon points="2,1 13,5.5 2,10" fill={sub}/>
+              </svg>
+            </a>
+            {ABOUT_SECTIONS.map(([titleKey, bodyKey]) => (
+              <div key={titleKey} style={{ marginTop:20 }}>
+                <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', color:accent, marginBottom:6 }}>
+                  {window.t(titleKey, lang)}
+                </div>
+                <div style={{ fontFamily:'Geist, sans-serif', fontSize:14, lineHeight:1.55, color: sub }}>
+                  {window.t(bodyKey, lang)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div onClick={onClose} style={{
       position:'absolute', inset:0, zIndex:100,
@@ -158,7 +236,7 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
       display:'flex', flexDirection:'column', justifyContent:'flex-end',
       animation:'tzFadeIn 280ms ease',
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t('settings', lang)} onClick={e => e.stopPropagation()} style={{
         background: dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)',
         backdropFilter:'blur(32px) saturate(1.5)', WebkitBackdropFilter:'blur(32px) saturate(1.5)',
         borderTopLeftRadius:28, borderTopRightRadius:28,
@@ -237,7 +315,7 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
               <div key={key} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'13px 14px',
                 borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.07)' : '0.5px solid rgba(28,26,23,0.07)') }}>
                 <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>{label}</span>
-                <Toggle value={t[key]} onChange={v => setTweak(key, v)}/>
+                <Toggle value={t[key]} onChange={v => setTweak(key, v)} label={label}/>
               </div>
             ))}
           </div>
@@ -265,8 +343,23 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'13px 14px',
               borderTop: dark ? '0.5px solid rgba(255,255,255,0.07)' : '0.5px solid rgba(28,26,23,0.07)' }}>
               <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>{window.t('sleepImpact', lang)}</span>
-              <Toggle value={t.showSleep} onChange={v => setTweak('showSleep', v)}/>
+              <Toggle value={t.showSleep} onChange={v => setTweak('showSleep', v)} label={window.t('sleepImpact', lang)}/>
             </div>
+          </div>
+
+          {/* ── Accessibility ── */}
+          <SectionLabel label={window.t('sectionAccessibility', lang)}/>
+          <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)' }}>
+            {[
+              { label: window.t('reduceMotion', lang),       key:'reduceMotion' },
+              { label: window.t('reduceTransparency', lang), key:'reduceTransparency' },
+            ].map(({ label, key }, i) => (
+              <div key={key} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'13px 14px',
+                borderTop: i === 0 ? 'none' : (dark ? '0.5px solid rgba(255,255,255,0.07)' : '0.5px solid rgba(28,26,23,0.07)') }}>
+                <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>{label}</span>
+                <Toggle value={t[key]} onChange={v => setTweak(key, v)} label={label}/>
+              </div>
+            ))}
           </div>
 
           {/* ── Cinema ── */}
@@ -274,7 +367,7 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
           <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'13px 14px' }}>
               <span style={{ fontFamily:'Geist, sans-serif', fontSize:15, color:text }}>{window.t('autoCycle', lang)}</span>
-              <Toggle value={t.autoCycleCinema} onChange={v => setTweak('autoCycleCinema', v)}/>
+              <Toggle value={t.autoCycleCinema} onChange={v => setTweak('autoCycleCinema', v)} label={window.t('autoCycle', lang)}/>
             </div>
             <button onClick={() => { onClose(); onEnterCinema(); }} style={{
               appearance:'none', border:'none', cursor:'pointer', width:'100%', textAlign:'left',
@@ -291,6 +384,32 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
             </button>
           </div>
 
+          {/* ── About ── */}
+          <SectionLabel label={window.t('sectionAbout', lang)}/>
+          <div style={{ borderRadius:14, overflow:'hidden', background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(28,26,23,0.04)' }}>
+            <button onClick={() => setShowAbout(true)} style={{
+              appearance:'none', border:'none', cursor:'pointer', width:'100%', textAlign:'left',
+              display:'flex', justifyContent:'space-between', alignItems:'center',
+              padding:'13px 14px', background:'transparent', color: text,
+            }}>
+              <span style={{ fontFamily:'Geist, sans-serif', fontSize:15 }}>{window.t('privacyAbout', lang)}</span>
+              <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
+                <polygon points="2,1 13,5.5 2,10" fill={sub}/>
+              </svg>
+            </button>
+            <a href="https://ko-fi.com/jayzhang" target="_blank" rel="noopener" style={{
+              textDecoration:'none', display:'flex', justifyContent:'space-between', alignItems:'center',
+              padding:'13px 14px', color: accent,
+              borderTop: dark ? '0.5px solid rgba(255,255,255,0.07)' : '0.5px solid rgba(28,26,23,0.07)',
+              fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:700, fontSize:15,
+            }}>
+              {window.t('supportKofi', lang)}
+              <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
+                <polygon points="2,1 13,5.5 2,10" fill={accent}/>
+              </svg>
+            </a>
+          </div>
+
           <div style={{ fontFamily:'Geist, sans-serif', fontSize:11.5, color:sub, textAlign:'center', padding:'20px 8px 0' }}>
             {window.t('dataDisclaimer', lang)}
           </div>
@@ -304,6 +423,7 @@ function SettingsSheet({ t, setTweak, onClose, palette, onEnterCinema, lang, onL
 // ── Full-session results sheet ────────────────────────────────────────────
 function ResultSheet({ type, data, palette, onClose }) {
   const lang = React.useContext(window.LangContext);
+  const dialogRef = window.useDialogA11y(onClose);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
   const sub  = window.subTextOn(palette);
@@ -328,7 +448,7 @@ function ResultSheet({ type, data, palette, onClose }) {
       display:'flex', flexDirection:'column', justifyContent:'flex-end',
       animation:'tzFadeIn 280ms ease',
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t(TITLES[type], lang)} onClick={e => e.stopPropagation()} style={{
         background: dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)',
         backdropFilter:'blur(32px) saturate(1.5)', WebkitBackdropFilter:'blur(32px) saturate(1.5)',
         borderTopLeftRadius:28, borderTopRightRadius:28,
@@ -450,15 +570,15 @@ function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurr
         )}
 
         {/* My picks (heart) button */}
-        <button onClick={onOpenMyPick} style={{ ...glassBtn, padding:'9px 11px' }} title={window.t('myFavs', lang)}>
-          <svg width="14" height="13" viewBox="0 0 14 13" fill="none">
+        <button onClick={onOpenMyPick} style={{ ...glassBtn, padding:'9px 11px' }} title={window.t('myFavs', lang)} aria-label={window.t('myFavs', lang)}>
+          <svg width="14" height="13" viewBox="0 0 14 13" fill="none" aria-hidden="true">
             <path d="M7 12C7 12 1 7.8 1 4.5C1 2.6 2.6 1 4.5 1C5.6 1 6.7 1.6 7 2.5C7.3 1.6 8.4 1 9.5 1C11.4 1 13 2.6 13 4.5C13 7.8 7 12 7 12Z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round"/>
           </svg>
         </button>
 
         {/* Standings button */}
-        <button onClick={onOpenStandings} style={{ ...glassBtn, padding:'9px 11px' }} title="Standings">
-          <svg width="14" height="13" viewBox="0 0 14 13" fill="none">
+        <button onClick={onOpenStandings} style={{ ...glassBtn, padding:'9px 11px' }} title={window.t('standings', lang)} aria-label={window.t('standings', lang)}>
+          <svg width="14" height="13" viewBox="0 0 14 13" fill="none" aria-hidden="true">
             <rect x="5" y="0" width="4" height="13" rx="1" fill="currentColor"/>
             <rect x="0" y="4" width="4" height="9" rx="1" fill="currentColor" opacity="0.7"/>
             <rect x="10" y="6" width="4" height="7" rx="1" fill="currentColor" opacity="0.5"/>
@@ -466,8 +586,8 @@ function TopBar({ tz, onTzClick, palette, dataStatus, onSettingsClick, isOffCurr
         </button>
 
         {/* Settings button */}
-        <button onClick={onSettingsClick} style={{ ...glassBtn, padding:'9px 11px' }} title="Settings">
-          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+        <button onClick={onSettingsClick} style={{ ...glassBtn, padding:'9px 11px' }} title={window.t('settings', lang)} aria-label={window.t('settings', lang)}>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true">
             <path d="M0 1.5h4.5M8.5 1.5H16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
             <circle cx="6.5" cy="1.5" r="2" fill="currentColor"/>
             <path d="M0 6h9.5M13.5 6H16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
@@ -507,7 +627,7 @@ function TabBar({ tab, onChange, palette }) {
         {tabs.map(t => {
           const sel = t.k === tab;
           return (
-            <button key={t.k} onClick={() => onChange(t.k)} style={{
+            <button key={t.k} onClick={() => onChange(t.k)} aria-current={sel ? 'page' : undefined} style={{
               appearance:'none', border:'none', cursor:'pointer',
               padding:'9px 16px', borderRadius: 99,
               background: sel ? (dark ? 'rgba(244,236,224,0.95)' : 'rgba(28,26,23,0.92)') : 'transparent',
@@ -562,6 +682,17 @@ function App() {
   const [cinema, setCinema] = React.useState(false);
   const focusRace = races.find(r => r.id === focusId) || races[0];
   const palette = t.mode;
+
+  // Accessibility: reflect reduce-motion / reduce-transparency (+ palette, for
+  // palette-aware opaque surfaces) onto <html> for global CSS.
+  React.useEffect(() => {
+    const el = document.documentElement;
+    if (t.reduceMotion) el.setAttribute('data-reduce-motion', '1');
+    else el.removeAttribute('data-reduce-motion');
+    if (t.reduceTransparency) el.setAttribute('data-reduce-transparency', '1');
+    else el.removeAttribute('data-reduce-transparency');
+    el.setAttribute('data-palette', palette);
+  }, [t.reduceMotion, t.reduceTransparency, palette]);
 
   const [userPos,      setUserPos]      = React.useState(null);
   const [geoAsked,    setGeoAsked]    = React.useState(false);
@@ -690,7 +821,8 @@ function App() {
                                            geoAsked={geoAsked} setGeoAsked={setGeoAsked}
                                            geoError={geoError} setGeoError={setGeoError}
                                            userCurrency={userCurrency} setUserCurrency={setUserCurrency}
-                                           circuitData={circuitData} rates={rates}/>}
+                                           circuitData={circuitData} rates={rates}
+                                           reduceMotion={t.reduceMotion}/>}
         </div>
       </div>
 
@@ -698,6 +830,7 @@ function App() {
       {showScrollTop && tab !== 'globe' && (
         <button
           onClick={() => document.getElementById('phone-scroll')?.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label={window.t('scrollToTop', lang)}
           style={{
             position:'absolute', zIndex:31,
             bottom:'calc(env(safe-area-inset-bottom, 0px) + 76px)', right:20,
@@ -711,7 +844,7 @@ function App() {
             color: window.textOn(palette),
           }}
         >
-          <svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+          <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true">
             <path d="M1 7l5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </button>
@@ -739,6 +872,7 @@ function App() {
                         autoCycle={t.autoCycleCinema}
                         races={races} onCycle={onCycleCinema}
                         circuitData={circuitData}
+                        reduceMotion={t.reduceMotion}
                         onClose={() => setCinema(false)}/>
       )}
 

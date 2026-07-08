@@ -613,14 +613,14 @@ function NextView({ race, tz, clock24, density, showSleep, showTrackLocal, palet
           </svg>
         </button>
 
-        <button onClick={() => exportCalendar(race)} title={window.t('addToCalendar', lang)} style={{
+        <button onClick={() => exportCalendar(race)} title={window.t('addToCalendar', lang)} aria-label={window.t('addToCalendar', lang)} style={{
           appearance:'none', border:'none', cursor:'pointer',
           background: dark ? 'rgba(255,255,255,0.1)' : 'rgba(28,26,23,0.06)',
           color: sub, borderRadius: 16, padding: '0 16px',
           display:'flex', alignItems:'center', justifyContent:'center',
           backdropFilter:'blur(12px)', WebkitBackdropFilter:'blur(12px)',
         }}>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <rect x="1" y="3" width="16" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.5"/>
             <path d="M1 7h16" stroke="currentColor" strokeWidth="1.5"/>
             <path d="M5 1v4M13 1v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
@@ -1070,7 +1070,7 @@ function geoFeatureD(feature, W, H) {
   return '';
 }
 
-function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos, setUserPos, geoAsked, setGeoAsked, geoError, setGeoError, userCurrency, setUserCurrency, circuitData, rates }) {
+function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos, setUserPos, geoAsked, setGeoAsked, geoError, setGeoError, userCurrency, setUserCurrency, circuitData, rates, reduceMotion }) {
   const lang = React.useContext(window.LangContext);
   const dark = palette === 'Night';
   const text = window.textOn(palette);
@@ -1286,7 +1286,9 @@ function GlobeView({ races, currentId, tz, palette, clock24, onPickRace, userPos
           {flightD && (
             <path d={flightD} fill="none" stroke={accent}
               strokeWidth={1.2 / z} strokeDasharray={`${3/z},${3/z}`} strokeLinecap="round" opacity="0.9">
-              <animate attributeName="stroke-dashoffset" from="0" to={String(-12 / z)} dur="0.6s" repeatCount="indefinite"/>
+              {!reduceMotion && (
+                <animate attributeName="stroke-dashoffset" from="0" to={String(-12 / z)} dur="0.6s" repeatCount="indefinite"/>
+              )}
             </path>
           )}
 
@@ -1501,7 +1503,7 @@ function navBtn(dark) {
 // Circuits driven counterclockwise in real life — all others are clockwise.
 const CCW_CIRCUITS = new Set(['mia', 'sgp', 'usa', 'bra', 'vgs']);
 
-function CinemaTrack({ race, baseColor = '#f4ece0' }) {
+function CinemaTrack({ race, baseColor = '#f4ece0', reduceMotion = false }) {
   const probeRef = React.useRef(null);
   const [length, setLength] = React.useState(0);
   const [reversed, setReversed] = React.useState(false);
@@ -1567,8 +1569,9 @@ function CinemaTrack({ race, baseColor = '#f4ece0' }) {
                 }}/>
         ))}
 
-        {/* PULSE RUNNER — high-contrast cyan dot circling the track */}
-        {length > 0 && (
+        {/* PULSE RUNNER — high-contrast cyan dot circling the track.
+            Skipped under reduce-motion: perpetual motion is exactly what it disables. */}
+        {length > 0 && !reduceMotion && (
           <g style={{
             opacity: 0,
             animation: 'cinemaRunIn 800ms ease forwards',
@@ -1594,8 +1597,9 @@ function CinemaTrack({ race, baseColor = '#f4ece0' }) {
     </svg>
   );
 }
-function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, circuitData }) {
+function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, circuitData, reduceMotion }) {
   const lang = React.useContext(window.LangContext);
+  const dialogRef = window.useDialogA11y(onClose);
   const text = '#f4ece0';
   const sub = 'rgba(244,236,224,0.6)';
   const _nextS = window.U.nextSession(race, new Date());
@@ -1636,7 +1640,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, 
   }, []);
 
   return (
-    <div onClick={onClose} style={{
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t('cinemaLabel', lang)} tabIndex={-1} onClick={onClose} style={{
       position:'absolute', inset: 0, zIndex: 200,
       background: bg,
       color: text,
@@ -1683,7 +1687,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, 
 
       {/* center: track silhouette tracing */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'center', padding:'20px 0 16px', minHeight: 180, flexShrink: 0 }}>
-        <CinemaTrack race={race} baseColor={text}/>
+        <CinemaTrack race={race} baseColor={text} reduceMotion={reduceMotion}/>
       </div>
 
       {/* stats strip */}
@@ -1819,6 +1823,7 @@ function CinemaOverlay({ race, tz, palette, onClose, autoCycle, races, onCycle, 
 
 // ── Standings sheet — driver & constructor standings with favourites ────────
 function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
+  const dialogRef = window.useDialogA11y(onClose);
   const dark   = palette === 'Night';
   const text   = window.textOn(palette);
   const sub    = window.subTextOn(palette);
@@ -1884,7 +1889,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
 
     return (
       <div onClick={onClose} style={backdropStyle}>
-        <div onClick={e => e.stopPropagation()} style={sheetStyle}>
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t('standings', lang)} onClick={e => e.stopPropagation()} style={sheetStyle}>
           <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
           <div style={{ padding:'10px 20px 14px', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0 }}>
             <button onClick={() => setDetailEntry(null)} style={{
@@ -1907,10 +1912,15 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
             {!isDriver && (() => {
               const imgSrc = `assets/constructors/${constr.constructorId}-img1.png`;
               return (
-                <div style={{ position:'relative', width:'100%', background: teamColor ? `${teamColor}18` : (dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.04)'), overflow:'hidden', flexShrink:0 }}>
-                  <img src={imgSrc} onError={e => { e.currentTarget.parentElement.style.display='none'; }}
-                    style={{ display:'block', width:'100%', height:'auto' }}/>
-                  <div style={{ position:'absolute', bottom:0, left:0, right:0, height:80,
+                <div style={{ position:'relative', width:'100%', aspectRatio:'1456 / 816', background: teamColor ? `${teamColor}18` : (dark ? 'rgba(255,255,255,0.04)' : 'rgba(28,26,23,0.04)'), overflow:'hidden', flexShrink:0 }}>
+                  <style>{`@keyframes apexShimmer { 0% { background-position: 150% 0; } 100% { background-position: -150% 0; } }
+                    @media (prefers-reduced-motion: reduce) { .apex-shimmer { animation: none !important; } }`}</style>
+                  <div className="apex-shimmer" aria-hidden="true" style={{ position:'absolute', inset:0, zIndex:0,
+                    background:'linear-gradient(100deg, transparent 25%, rgba(255,255,255,0.14) 50%, transparent 75%)',
+                    backgroundSize:'220% 100%', animation:'apexShimmer 1.5s ease-in-out infinite' }}/>
+                  <img src={imgSrc} alt={constr.name} onError={e => { e.currentTarget.parentElement.style.display='none'; }}
+                    style={{ position:'relative', zIndex:1, display:'block', width:'100%', height:'100%', objectFit:'cover' }}/>
+                  <div style={{ position:'absolute', zIndex:2, bottom:0, left:0, right:0, height:80,
                     background:`linear-gradient(to bottom, transparent, ${dark ? 'rgba(18,16,14,0.97)' : 'rgba(253,251,248,0.97)'})` }}/>
                 </div>
               );
@@ -1921,7 +1931,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
               <div style={{ flex:1, minWidth:0 }}>
                 <div style={{ display:'flex', alignItems:'center', gap:14 }}>
                   {isDriver && flagCode && (
-                    <img src={`https://flagcdn.com/${flagCode}.svg`} width={38} height={25}
+                    <img src={`https://flagcdn.com/${flagCode}.svg`} alt="" width={38} height={25}
                          style={{ borderRadius:3, objectFit:'cover', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.2)' }}/>
                   )}
                   {!isDriver && teamColor && (
@@ -1950,7 +1960,8 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                   </div>
                 )}
               </div>
-              <button onClick={() => isDriver ? toggleD(driver.code) : toggleC(constr.constructorId)} style={{
+              <button onClick={() => isDriver ? toggleD(driver.code) : toggleC(constr.constructorId)}
+                aria-label={window.t('favourite', lang)} aria-pressed={isFav} style={{
                 appearance:'none', border:'none', background:'transparent', cursor:'pointer',
                 color: isFav ? accent : sub, padding:'4px', flexShrink:0,
               }}>
@@ -2001,7 +2012,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
     );
     return (
       <div onClick={onClose} style={backdropStyle}>
-        <div onClick={e => e.stopPropagation()} style={sheetStyle}>
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t('standings', lang)} onClick={e => e.stopPropagation()} style={sheetStyle}>
           <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
           <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'baseline', flexShrink:0 }}>
             <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:30, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
@@ -2038,7 +2049,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                           <div style={{ display:'flex', alignItems:'center', gap:6 }}>
                             {flagCode && (
                               <div style={{ width:18, height:18, borderRadius:'50%', overflow:'hidden', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.15)' }}>
-                                <img src={`https://flagcdn.com/${flagCode}.svg`} width={27} height={18} style={{ display:'block', objectFit:'cover', marginLeft:-4 }}/>
+                                <img src={`https://flagcdn.com/${flagCode}.svg`} alt="" width={27} height={18} style={{ display:'block', objectFit:'cover', marginLeft:-4 }}/>
                               </div>
                             )}
                             <span style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{d.driver.code}</span>
@@ -2053,7 +2064,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                           <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{d.points}</div>
                           <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                         </div>
-                        <button onClick={(e) => { e.stopPropagation(); toggleD(d.driver.code); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color:accent, flexShrink:0 }}>
+                        <button onClick={(e) => { e.stopPropagation(); toggleD(d.driver.code); }} aria-label={window.t('favourite', lang)} aria-pressed={true} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color:accent, flexShrink:0 }}>
                           <HeartIcon filled={true} size={15}/>
                         </button>
                       </div>
@@ -2083,7 +2094,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                           <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{c.points}</div>
                           <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                         </div>
-                        <button onClick={(e) => { e.stopPropagation(); toggleC(c.constructor.constructorId); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color:accent, flexShrink:0 }}>
+                        <button onClick={(e) => { e.stopPropagation(); toggleC(c.constructor.constructorId); }} aria-label={window.t('favourite', lang)} aria-pressed={true} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color:accent, flexShrink:0 }}>
                           <HeartIcon filled={true} size={15}/>
                         </button>
                       </div>
@@ -2101,7 +2112,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
   // ── List view ────────────────────────────────────────────────────────────
   return (
     <div onClick={onClose} style={backdropStyle}>
-      <div onClick={e => e.stopPropagation()} style={sheetStyle}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={window.t('standings', lang)} onClick={e => e.stopPropagation()} style={sheetStyle}>
         <div style={{ width:36, height:4, borderRadius:99, background:sub, alignSelf:'center', marginTop:14, marginBottom:4, flexShrink:0 }}/>
         <div style={{ padding:'10px 20px 0', display:'flex', justifyContent:'space-between', alignItems:'baseline', flexShrink:0 }}>
           <div style={{ fontFamily:'"Titillium Web", sans-serif', fontStyle:'italic', fontWeight:900, fontSize:30, letterSpacing:'-0.02em', textTransform:'uppercase', color:text }}>
@@ -2168,7 +2179,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                         <div style={{ display:'flex', alignItems:'center', gap:6 }}>
                           {flagCode && (
                             <div style={{ width:18, height:18, borderRadius:'50%', overflow:'hidden', flexShrink:0, boxShadow:'0 0 0 0.5px rgba(0,0,0,0.15)' }}>
-                              <img src={`https://flagcdn.com/${flagCode}.svg`} width={27} height={18} style={{ display:'block', objectFit:'cover', marginLeft:-4 }}/>
+                              <img src={`https://flagcdn.com/${flagCode}.svg`} alt="" width={27} height={18} style={{ display:'block', objectFit:'cover', marginLeft:-4 }}/>
                             </div>
                           )}
                           <span style={{ fontFamily:'Geist, sans-serif', fontSize:14, fontWeight:500, color:text }}>{d.driver.code}</span>
@@ -2183,7 +2194,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{d.points}</div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                       </div>
-                      <button onClick={(e) => { e.stopPropagation(); toggleD(d.driver.code); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, flexShrink:0 }}>
+                      <button onClick={(e) => { e.stopPropagation(); toggleD(d.driver.code); }} aria-label={window.t('favourite', lang)} aria-pressed={isFav} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, flexShrink:0 }}>
                         <HeartIcon filled={isFav} size={15}/>
                       </button>
                     </div>
@@ -2225,7 +2236,7 @@ function StandingsSheet({ onClose, palette, lang, mode = 'standings' }) {
                         <div style={{ fontFamily:'"Titillium Web", sans-serif', fontWeight:700, fontSize:20, color:text, lineHeight:1 }}>{c.points}</div>
                         <div style={{ fontFamily:'JetBrains Mono, monospace', fontSize:9, letterSpacing:'0.1em', color:sub, marginTop:1 }}>{window.t('pts', lang)}</div>
                       </div>
-                      <button onClick={(e) => { e.stopPropagation(); toggleC(c.constructor.constructorId); }} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, flexShrink:0 }}>
+                      <button onClick={(e) => { e.stopPropagation(); toggleC(c.constructor.constructorId); }} aria-label={window.t('favourite', lang)} aria-pressed={isFav} style={{ appearance:'none', border:'none', background:'transparent', cursor:'pointer', padding:'4px', color: isFav ? accent : sub, flexShrink:0 }}>
                         <HeartIcon filled={isFav} size={15}/>
                       </button>
                     </div>
