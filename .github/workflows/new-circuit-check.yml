@@ -13,6 +13,10 @@ on:
     - cron: '0 9 * * 1'  # Every Monday 09:00 UTC
   workflow_dispatch:      # Allow manual trigger from the Actions tab
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   check:
     runs-on: ubuntu-latest
