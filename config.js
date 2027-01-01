@@ -13,5 +13,5 @@
   var isLocal = host === 'localhost' || host === '127.0.0.1';
 
   window.API_BASE = isLocal ? API_LOCAL : API_DEPLOYED;
-  window.SEASON_YEAR = '2026';
+  window.SEASON_YEAR = '2027';
 })();
